@@ -208,6 +208,19 @@ CREATE TABLE IF NOT EXISTS application (
   FOREIGN KEY (guild_id) REFERENCES guild_config(guild_id) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS application_response (app_id TEXT NOT NULL, q_index INTEGER NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (app_id, q_index), FOREIGN KEY (app_id) REFERENCES application(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS art_cleanup_channel (
+      guild_id TEXT NOT NULL,
+      channel_id TEXT NOT NULL,
+      added_by TEXT NOT NULL,
+      added_at_s INTEGER NOT NULL DEFAULT (unixepoch()),
+      PRIMARY KEY (guild_id, channel_id)
+    );
+CREATE TABLE IF NOT EXISTS art_cleanup_post (
+      message_id TEXT PRIMARY KEY,
+      channel_id TEXT NOT NULL,
+      author_id TEXT NOT NULL,
+      created_at_s INTEGER NOT NULL
+    );
 CREATE TABLE IF NOT EXISTS art_job (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     guild_id TEXT NOT NULL,
@@ -1041,6 +1054,8 @@ CREATE INDEX IF NOT EXISTS idx_application_guild_user ON application(guild_id, u
 CREATE INDEX IF NOT EXISTS idx_application_status_created
       ON application(status, created_at);
 CREATE INDEX IF NOT EXISTS idx_application_user ON application(user_id);
+CREATE INDEX IF NOT EXISTS idx_art_cleanup_post_author
+    ON art_cleanup_post(channel_id, author_id);
 CREATE INDEX IF NOT EXISTS idx_art_job_artist ON art_job(artist_id, status);
 CREATE INDEX IF NOT EXISTS idx_art_job_artist_number ON art_job(guild_id, artist_id, artist_job_number);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_art_job_artist_number_unique

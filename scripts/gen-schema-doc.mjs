@@ -15,6 +15,7 @@ const RETENTION = {
   message_activity: "rows older than 90 days (messageActivityPrune scheduler, daily)",
   action_log_fts: "external-content index over action_log, rebuilt hourly for new rows",
   artist_provenance_cache: "rows older than 7 days (pruned at the start of each /investigate-artist run)",
+  art_cleanup_post: "a member's older rows when they post again in the channel, and a channel's rows when `/config art-cleanup remove-channel` takes it off the list",
 };
 
 const sql = fs.readFileSync(SCHEMA, "utf8");

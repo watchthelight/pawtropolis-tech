@@ -4,7 +4,7 @@ Generated from `tests/fixtures/schema.sql` by `scripts/gen-schema-doc.mjs` (`npm
 
 SQLite in WAL mode at `DB_PATH` (default `data/data.db`). Discord ids are TEXT snowflakes. Timestamps are either ISO 8601 TEXT (`*_at`) or Unix seconds INTEGER (`*_at_s`, `*_ts`), as named. The bot opens the file with a 64 MB page cache, a 256 MB memory map and a 64 MB WAL cap; the dashboard opens the same file read-mostly.
 
-100 tables, 0 virtual tables, 112 indexes.
+102 tables, 0 virtual tables, 113 indexes.
 
 ## Retention
 
@@ -17,6 +17,7 @@ SQLite in WAL mode at `DB_PATH` (default `data/data.db`). Discord ids are TEXT s
 | `message_activity` | rows older than 90 days (messageActivityPrune scheduler, daily) |
 | `action_log_fts` | external-content index over action_log, rebuilt hourly for new rows |
 | `artist_provenance_cache` | rows older than 7 days (pruned at the start of each /investigate-artist run) |
+| `art_cleanup_post` | a member's older rows when they post again in the channel, and a channel's rows when `/config art-cleanup remove-channel` takes it off the list |
 
 Everything else is kept. `messages_archive` (the full message backfill) is deliberately unbounded. Deploy backups in `data/backups` are pruned to the 3 newest plus 7 days by the same retention scheduler.
 
@@ -150,6 +151,28 @@ Indexes: `idx_app_short_codes_guild_code`, `idx_app_short_codes_guild_id`
 | `question` | TEXT | not null |
 | `answer` | TEXT | not null |
 | `created_at` | TEXT | not null |
+
+### art_cleanup_channel
+
+| Column | Type | Notes |
+|---|---|---|
+| `guild_id` | TEXT | not null |
+| `channel_id` | TEXT | not null |
+| `added_by` | TEXT | not null |
+| `added_at_s` | INTEGER | not null |
+
+### art_cleanup_post
+
+Retention: a member's older rows when they post again in the channel, and a channel's rows when `/config art-cleanup remove-channel` takes it off the list.
+
+| Column | Type | Notes |
+|---|---|---|
+| `message_id` | TEXT | pk |
+| `channel_id` | TEXT | not null |
+| `author_id` | TEXT | not null |
+| `created_at_s` | INTEGER | not null |
+
+Indexes: `idx_art_cleanup_post_author`
 
 ### art_job
 
