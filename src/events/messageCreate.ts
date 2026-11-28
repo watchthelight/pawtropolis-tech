@@ -20,6 +20,7 @@ import { isOpenModmailThread } from "../features/modmail/threadState.js";
 import { getCachedRulesChannelId, invalidateRulesCache } from "../features/gate/rulesCache.js";
 import { logMessage } from "../features/messageActivityLogger.js";
 import { artChannelPing } from "./artChannelPing.js";
+import { cleanupOldArtPosts } from "../features/artPostCleanup.js";
 import { trackFirstMessage } from "../features/activityTracker.js";
 import { execute as executeDadMode } from "../listeners/messageDadMode.js";
 import { execute as executeSkullMode } from "../listeners/messageSkullMode.js";
@@ -75,6 +76,12 @@ client.on("messageCreate", wrapEvent("messageCreate", async (message) => {
       } catch (err) {
         logger.debug({ err, messageId: message.id }, "[artChannelPing] failed");
       }
+
+      // Art channel cleanup: a new post replaces the member's older ones in the
+      // channels staff picked. Not awaited: a long backlog waits on Discord's rate limits.
+      cleanupOldArtPosts(message).catch((err) => {
+        logger.warn({ err, messageId: message.id }, "[artPostCleanup] failed");
+      });
     }
 
     // Track first message for Silent-Since-Join detection (PR8)
