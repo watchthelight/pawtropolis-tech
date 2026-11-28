@@ -75,6 +75,7 @@ What CI enforces is in [docs/operations/ci-policy.md](./docs/operations/ci-polic
 - `src/db/`: better-sqlite3 in WAL mode. `src/db/db.ts` opens `DB_PATH` when it is imported. `src/store/`: small persistence helpers.
 - `src/web/`: the bot's HTTP side. `dashboardApi.ts` is the Fastify API the dashboard calls; it binds to `127.0.0.1` by default (`DASHBOARD_API_HOST`) and checks a shared secret. The linked-roles, badge and status endpoints live here too.
 - `src/lib/`: shared helpers. Environment parsing is in `src/lib/env.ts`. `src/lib/envFile.ts` sets and removes single lines in the host's `.env` and in `process.env`.
+- `src/features/artPostCleanup.ts`: the art channel cleanup. In a channel that `/config art-cleanup` put on the list, a member's new post deletes their older posts there. `messageCreate` calls it without waiting. The header says what counts as a post.
 - `src/features/serviceKeys.ts`: the API keys the owner sets from Discord with `/service-keys` (Google Vision, SauceNAO, e621), each with a test call. They are stored through `envFile.ts`, so code that uses one reads `process.env` at the time of use, not the `env` object that is parsed once at start.
 - `web/`: the SvelteKit dashboard. It reads SQLite directly and calls the bot API through `web/src/lib/server/botApi.ts` when it needs the Discord client. The Quality tab reads the research job's score file through `web/src/lib/server/researchDb.ts`.
 - `migrations/`: numbered TypeScript migrations. `scripts/`: operational scripts. `docs/`: handbooks, references, operations docs and release notes.
@@ -104,7 +105,7 @@ A permission that matters is checked in the handler, never only through Discord'
 ## Database + migrations
 
 - Migrations are `migrations/NNN_descriptive_name.ts`; conventions are in `migrations/README.md`. `npm run migrate` applies the pending ones, `npm run migrate:dry` lists them.
-- After a schema change, regenerate `tests/fixtures/schema.sql` (`npm run gen:test-schema` against a migrated database) and the schema reference (`npm run docs:schema`).
+- After a schema change, add the new statements to `tests/fixtures/schema.sql` and regenerate the schema reference (`npm run docs:schema`). The fixture is not a plain dump of `npm run gen:test-schema`: its first section is kept by hand, so a full regeneration reorders the file. Generate the dump into a scratch file and copy only the new statements over. A migration test with a "matches the test fixture schema" case, like `tests/db/migration087.test.ts`, holds the two together.
 - Destructive or hard-to-reverse migrations need the owner's say first.
 - The research job's scores are not in the bot's database. They are in a file of their own, `data/research.db` (`RESEARCH_DB_PATH`, the same value for the bot and for `web/`), which `src/features/research/store.ts` creates. No migration touches it.
 
