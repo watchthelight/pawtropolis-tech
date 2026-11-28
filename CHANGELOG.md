@@ -2,15 +2,37 @@
 
 All changes to Pawtropolis Tech are tracked here.
 
-**Versions:** [Unreleased](#unreleased) | [26.2.0](#2620---2026-11-15) | [26.1.0](#2610---2026-11-15) | [26.0.0](#2600---2026-11-14) | [7.0.0](#700---2026-09-02) | [6.2.1](#621---2026-09-02) | [6.2.0](#620---2026-09-01) | [6.1.0](#610---2026-08-29) | [6.0.0](#600---2026-05-15) | [5.2.0](#520---2026-05-02) | [5.1.1](#511---2026-01-27) | [5.1.0](#510---2026-01-17) | [5.0.0](#500---2026-01-12) | [4.9.2](#492---2026-01-07) | [4.9.1](#491---2026-01-07) | [4.9.0](#490---2026-01-04) | [4.8.0](#480---2025-12-08) | [4.7.1](#471---2025-12-03) | [4.7.0](#470---2025-12-03) | [4.6.0](#460---2025-12-03) | [4.5.0](#450---2025-12-02) | [4.4.4](#444---2025-12-03) | [4.4.3](#443---2025-12-03) | [4.4.2](#442---2025-12-03) | [4.4.1](#441---2025-12-03) | [4.4.0](#440---2025-12-03) | [4.3.0](#430---2025-12-02) | [4.2.0](#420---2025-12-01) | [4.1.0](#410---2025-12-01) | [4.0.3](#403---2025-12-01) | [4.0.2](#402---2025-12-01) | [4.0.1](#401---2025-12-01) | [4.0.0](#400---2025-12-01) | [Earlier versions](#earlier-versions)
+**Versions:** [Unreleased](#unreleased) | [26.3.0](#2630---2026-11-28) | [26.2.0](#2620---2026-11-15) | [26.1.0](#2610---2026-11-15) | [26.0.0](#2600---2026-11-14) | [7.0.0](#700---2026-09-02) | [6.2.1](#621---2026-09-02) | [6.2.0](#620---2026-09-01) | [6.1.0](#610---2026-08-29) | [6.0.0](#600---2026-05-15) | [5.2.0](#520---2026-05-02) | [5.1.1](#511---2026-01-27) | [5.1.0](#510---2026-01-17) | [5.0.0](#500---2026-01-12) | [4.9.2](#492---2026-01-07) | [4.9.1](#491---2026-01-07) | [4.9.0](#490---2026-01-04) | [4.8.0](#480---2025-12-08) | [4.7.1](#471---2025-12-03) | [4.7.0](#470---2025-12-03) | [4.6.0](#460---2025-12-03) | [4.5.0](#450---2025-12-02) | [4.4.4](#444---2025-12-03) | [4.4.3](#443---2025-12-03) | [4.4.2](#442---2025-12-03) | [4.4.1](#441---2025-12-03) | [4.4.0](#440---2025-12-03) | [4.3.0](#430---2025-12-02) | [4.2.0](#420---2025-12-01) | [4.1.0](#410---2025-12-01) | [4.0.3](#403---2025-12-01) | [4.0.2](#402---2025-12-01) | [4.0.1](#401---2025-12-01) | [4.0.0](#400---2025-12-01) | [Earlier versions](#earlier-versions)
 
 ## [Unreleased]
+
+## [26.3.0] - 2026-11-28
+
+26.3.0 holds two things staff asked for in tickets: `/age`, which looks up the age an applicant gave, and the art channel cleanup, which keeps one post per member in the art channels an administrator picks. Both went to production on 2026-11-28, each with its own deploy, before the version was cut. The record of those deploys is in [`docs/releases/26.3.0.md`](docs/releases/26.3.0.md). It is also the first version with a tag and a release on GitHub, and that release covers all of version 26.
 
 ### Added
 
 - `/age user:` shows staff the age a user gave when they applied. It lists what the user wrote under the age question in up to five of their most recent submitted applications, each with its date, app code, status and a link to the review card. Only the caller sees the reply, and a user ID works for someone who left the server. Anyone the bot counts as staff can run it (a mod role, the reviewer role or Manage Guild), and the handler checks that itself. Staff asked for it in a ticket: until now an age was found by searching the answers channel for the user's ID.
 - Art channel cleanup, set up with `/config art-cleanup`. In a channel an administrator adds with `add-channel`, a member keeps only their newest post: when they post again, the bot deletes their older posts in that channel. A post is a message with an image, a file or a link that is not a reply, so replies and plain text stay and people can still talk under a post. Pinned messages are never deleted, and messages sent within five minutes of the new one count as part of it. The posts a channel already holds are read from the message archive once, when it is added, and each one is fetched and checked again before it is deleted. `add-channel` refuses a channel in which the bot lacks View Channel, Read Message History or Manage Messages. `remove-channel` turns the cleanup off and `list` shows where it is on. It is off everywhere until a channel is added. Staff asked for it in a ticket, to stop reposted commission sheets from filling a channel.
 - Migration 087 adds the two tables behind the cleanup, `art_cleanup_channel` and `art_cleanup_post`. A post row holds the ids of the message, the channel and the author and the time, and no text.
+
+### Changed
+
+- `/config` has a tenth group, `art-cleanup`, and counts 5,919 of the 8,000 characters Discord accepts for one command, up from 5,636. A test fails when it goes over, because the commands are registered in one request and one command that is too long would fail them all.
+
+### Tests
+
+- 345 test files and 6832 tests on the dev machine, up from 341 and 6774. The new ones cover `/age` (10 tests), the cleanup's rule and its channel list (19), `/config art-cleanup` (13) and migration 087 (4). Nothing in them talks to Discord.
+- The coverage floors stay where they are: lines 45, statements 45, functions 51, branches 40. The suite measures 46.74, 46.69, 52.67 and 41.75.
+
+### Upgrade notes
+
+The steps on the host are in [`docs/releases/26.3.0.md`](docs/releases/26.3.0.md). In short:
+
+- The deploy runs migration 087 after its database backup. It adds two tables and one index and changes no row.
+- It registers `/age` and the changed `/config` with Discord. `./deploy.sh --bot` does not register commands: after a `--bot` deploy that adds or changes a command, run `npm run deploy:cmds` on the host.
+- The cleanup deletes nothing until an administrator adds a channel with `/config art-cleanup add-channel`. In that channel the bot needs View Channel, Read Message History and Manage Messages.
+- No new environment key is needed.
 
 ## [26.2.0] - 2026-11-15
 
