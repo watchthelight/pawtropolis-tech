@@ -468,6 +468,25 @@ export const COMMAND_REGISTRY: CommandMetadata[] = [
     aliases: ["history", "lookup", "find"],
   },
   {
+    name: "age",
+    description: "Show the age a user gave in their application",
+    category: "queue",
+    permissionLevel: "staff",
+    usage: "/age user:<@user>",
+    options: [
+      { name: "user", description: "A member, or the ID of someone who left", type: "user", required: true },
+    ],
+    examples: ["/age user:@JohnDoe", "/age user:123456789012345678"],
+    notes:
+      "Only you see the reply. It lists what the user wrote under the age question in up to 5 of their most recent submitted applications, with the date of each. The age is self-reported and as old as the application.",
+    workflowTips: [
+      "Use it in place of searching the answers channel for a user ID",
+      "Compare the answers of a repeat applicant: a different age each time is worth a closer look",
+    ],
+    relatedCommands: ["search", "listopen"],
+    aliases: ["how old"],
+  },
+  {
     name: "sample",
     description: "Preview sample UI components",
     category: "queue",

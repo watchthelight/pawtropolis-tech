@@ -23,7 +23,7 @@ Categories follow `/help`'s grouping. **Hidden** = registered but intentionally 
 | Rewards & Inventory | `/stash`, `/redeem`, `/resetprofile` |
 | Events | `/movie`, `/event`, `/attendance` |
 | Analytics | `/stats` (subcommands: activity, approval-rate, leaderboard, user, export, reset, history) |
-| Search | `/search` |
+| Search | `/search`, `/age` |
 | Tickets | `/postticketpanel`, `/closeticket`, `/assignticket` |
 | Help & System | `/help`, `/health`, `/update`, `/database`, `/resetdata`, `/backfill`, `/service-keys` |
 | Developer Tools (hidden from /help) | `/developer`, `/test`, `/testidea`, `/skullmode` |

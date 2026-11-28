@@ -47,6 +47,7 @@ import { data as rolesData } from "./roles.js";
 // Yes, there's a panic button. No, you don't want to find out what it does the hard way.
 import { data as panicData } from "./panic.js";
 import { data as searchData } from "./search.js";
+import { data as ageData } from "./age.js";
 import { data as artistqueueData } from "./artistqueue.js";
 import { data as redeemrewardData } from "./redeemreward.js";
 import { data as usebyteData } from "./usebyte.js";
@@ -116,6 +117,7 @@ export function buildCommands() {
     rolesData.toJSON(),
     panicData.toJSON(),
     searchData.toJSON(),
+    ageData.toJSON(),
 
     // Artist rotation commands - the art queue feature nobody asked for but everyone uses
     artistqueueData.toJSON(),

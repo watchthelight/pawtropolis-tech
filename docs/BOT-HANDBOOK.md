@@ -373,6 +373,34 @@ The search works even if the person left the server: you just need their user ID
 
 ---
 
+### `/age`
+**Who can use it:** Staff (a mod role, the Reviewer role or Manage Guild)
+
+Shows the age someone gave when they applied, so you don't have to search the answers channel for their user ID. Only you see the reply.
+
+| Option | Required? | What it does |
+|--------|-----------|--------------|
+| `user` | **Yes** | Who to look up. Paste a user ID for someone who left the server |
+
+**What you'll see:**
+
+One line for each of the user's submitted applications, newest first, up to 5:
+- **The answer**: what they wrote under the age question, cut off after 100 characters
+- **Date**: when they submitted that application
+- **App code and status**: the same code `/search` shows
+- **Link to review card**: when the application has one
+
+The age is what the applicant wrote. Nobody verified it, and it is as old as the application: someone who wrote 18 a year ago is 19 now. When a user applied more than once, check that the answers agree.
+
+Applications that were never submitted are left out. If nothing is listed, the user has no submitted application with an answer to the age question.
+
+**Example:**
+```
+/age user:@Username
+```
+
+---
+
 ### `/unblock`
 **Who can use it:** Staff
 
@@ -3019,6 +3047,7 @@ The more details you provide, the faster support can help you.
 | `/reject` | Reject an application |
 | `/listopen` | See what's pending |
 | `/search` | Look up someone's history |
+| `/age` | See the age someone gave when applying |
 | `/stats leaderboard` | See mod activity |
 | `/health` | Check if bot's working |
 

@@ -250,6 +250,7 @@ These check Discord's built-in permissions instead of role hierarchy:
 | `/resetprofile` | ManageGuild + Password | Clear a member reward history so it can be earned again |
 | `/review-set-listopen-output` | ManageGuild | Configure listopen visibility |
 | `/modmail` | Mod roles OR ManageGuild OR Reviewer | Close or reopen modmail threads |
+| `/age` | Mod roles OR ManageGuild OR Reviewer | Show the age a user gave in their application. Only the caller sees the reply |
 | `/stats history` | Administrator | View detailed mod action history |
 | `/stats approval-rate` | Staff | Server-wide approval analytics |
 

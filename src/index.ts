@@ -228,6 +228,10 @@ commands.set(event.data.name, wrapCommand("event", event.execute));
 import * as search from "./commands/search.js";
 commands.set(search.data.name, wrapCommand("search", search.execute));
 
+// Age lookup (the age a user gave when applying, for staff)
+import * as age from "./commands/age.js";
+commands.set(age.data.name, wrapCommand("age", age.execute));
+
 
 // Artist rotation commands
 import * as artistqueue from "./commands/artistqueue.js";

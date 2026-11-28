@@ -56,6 +56,7 @@ export const SLASH_COMMAND_NAMES = [
   "roles",
   "panic",
   "search",
+  "age",
 
   // Artist rotation
   "artistqueue",
