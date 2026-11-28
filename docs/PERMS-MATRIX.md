@@ -167,6 +167,7 @@ These are locked to Gatekeeper specifically because higher-ranked staff who don'
 | `/config artist` | `rotation`, `ignored_users` | Artist rotation configuration |
 | `/config movie` | `threshold` | Movie night settings |
 | `/config poke` | `add-category`, `remove-category`, `list` | Poke system config |
+| `/config art-cleanup` | `add-channel`, `remove-channel`, `list` | Art channels in which a member keeps only their newest post |
 | `/art leaderboard` |  | View artist statistics |
 | `/audit members` |  | Scan server for suspicious bot accounts |
 | `/audit nsfw` |  | Scan all member avatars for NSFW content |

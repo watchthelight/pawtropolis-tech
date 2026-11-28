@@ -21,7 +21,7 @@
  */
 // SPDX-License-Identifier: LicenseRef-ANW-1.0
 
-import { SlashCommandBuilder } from "discord.js";
+import { ChannelType, SlashCommandBuilder } from "discord.js";
 
 /*
  * Discord slash command limits as of 2024:
@@ -371,5 +371,34 @@ export const data = new SlashCommandBuilder()
       )
       .addSubcommand((sc) =>
         sc.setName("list").setDescription("List excluded pulse categories")
+      )
+  )
+  // GROUP 8: "art-cleanup" - One post per member in chosen art channels
+  .addSubcommandGroup((group) =>
+    group
+      .setName("art-cleanup")
+      .setDescription("Keep one post per member in art channels")
+      .addSubcommand((sc) =>
+        sc
+          .setName("add-channel")
+          .setDescription("Delete a member's older posts in a channel when they post again")
+          .addChannelOption((o) =>
+            o
+              .setName("channel")
+              .setDescription("Text channel to clean up")
+              .setRequired(true)
+              .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          )
+      )
+      .addSubcommand((sc) =>
+        sc
+          .setName("remove-channel")
+          .setDescription("Stop deleting older posts in a channel")
+          .addChannelOption((o) =>
+            o.setName("channel").setDescription("Channel to stop cleaning up").setRequired(true)
+          )
+      )
+      .addSubcommand((sc) =>
+        sc.setName("list").setDescription("List the channels with art cleanup on")
       )
   );

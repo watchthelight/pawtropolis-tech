@@ -2004,6 +2004,28 @@ Some servers have 50+ roles, and showing them all makes review cards huge and ha
 /config set review_roles mode:level_only
 ```
 
+#### Art Channel Cleanup
+Keeps one post per member in the art channels you pick, so the same commission sheet does not fill the channel. It is off everywhere until you add a channel.
+
+| Subcommand | What it does |
+|------------|--------------|
+| `art-cleanup add-channel` | Turn the cleanup on in a text channel |
+| `art-cleanup remove-channel` | Turn it off again. This deletes nothing in the channel |
+| `art-cleanup list` | Show the channels it is on in and how many posts are on file for each |
+
+**How it works:**
+- When a member posts in such a channel, the bot deletes that member's older posts there.
+- A post is a message with an image, a file or a link that is not a reply. Replies and plain text are never deleted, so people can still talk under a post.
+- Messages sent within 5 minutes of the new one count as part of it, so a post in two parts stays whole.
+- Pinned messages are never deleted.
+- The posts a channel already holds are picked up when you add it. A member's old ones go the first time they post again.
+- The bot needs View Channel, Read Message History and Manage Messages in the channel. `add-channel` tells you when one is missing and changes nothing.
+
+**Example:**
+```
+/config art-cleanup add-channel channel:#art-commissions
+```
+
 ---
 
 ### `/review-set-notify-config`

@@ -7,6 +7,7 @@
  *  - /config set-advanced <setting> -> Modify advanced/timing settings
  *  - /config get <setting> -> View a configuration value
  *  - /config poke <action> -> Manage poke system
+ *  - /config art-cleanup <action> -> Choose the art channels that keep one post per member
  *  - /config view -> View all configuration
  *  - /config isitreal -> Configure AI detection
  *  - /config toggleapis -> Toggle external API integrations
@@ -129,6 +130,13 @@ import {
   executePulseIncludeCategory,
   executePulseList,
 } from "./pulse.js";
+
+// Art Channel Cleanup
+import {
+  executeArtCleanupAddChannel,
+  executeArtCleanupRemoveChannel,
+  executeArtCleanupList,
+} from "./artCleanup.js";
 
 // Utilities
 import { executeIsitreal } from "./isitreal.js";
@@ -356,6 +364,19 @@ export async function execute(ctx: CommandContext<ChatInputCommandInteraction>) 
       break;
     case "pulse:list":
       await executePulseList(ctx);
+      break;
+
+    // =========================================================================
+    // ART-CLEANUP GROUP: One Post Per Member In Art Channels
+    // =========================================================================
+    case "art-cleanup:add-channel":
+      await executeArtCleanupAddChannel(ctx);
+      break;
+    case "art-cleanup:remove-channel":
+      await executeArtCleanupRemoveChannel(ctx);
+      break;
+    case "art-cleanup:list":
+      await executeArtCleanupList(ctx);
       break;
 
     // =========================================================================

@@ -257,6 +257,15 @@ export const COMMAND_REGISTRY: CommandMetadata[] = [
           { name: "list", description: "View poke configuration" },
         ],
       },
+      {
+        name: "art-cleanup",
+        description: "Keep one post per member in art channels",
+        subcommands: [
+          { name: "add-channel", description: "Delete a member's older posts in a channel when they post again" },
+          { name: "remove-channel", description: "Stop deleting older posts in a channel" },
+          { name: "list", description: "List the channels with art cleanup on" },
+        ],
+      },
     ],
     subcommands: [
       { name: "view", description: "View all current guild configuration" },
