@@ -6,6 +6,10 @@ All changes to Pawtropolis Tech are tracked here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The ops health check resolves an open "DB Integrity Fail" alert once a later integrity check passes. Before, the alert stayed active until someone resolved it by hand: the one raised during the move to Node 24 on 2026-11-15 was still shown two weeks later.
+
 ## [26.3.0] - 2026-11-28
 
 26.3.0 holds two things staff asked for in tickets: `/age`, which looks up the age an applicant gave, and the art channel cleanup, which keeps one post per member in the art channels an administrator picks. Both went to production on 2026-11-28, each with its own deploy, before the version was cut. The record of those deploys is in [`docs/releases/26.3.0.md`](docs/releases/26.3.0.md). It is also the first version with a tag and a release on GitHub, and that release covers all of version 26.
