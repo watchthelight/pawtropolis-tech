@@ -469,8 +469,11 @@ export async function runCheck(
     }
   }
 
-  // Check: DB integrity
-  if (!summary.db.ok) {
+  // Check: DB integrity. checkedAt 0 is the placeholder before the first check,
+  // which says nothing about the file, so it neither raises nor clears.
+  if (summary.db.ok && summary.db.checkedAt > 0) {
+    resolveRecoveredAlert("db_integrity_fail");
+  } else if (!summary.db.ok) {
     const alert = upsertAlert(
       "db_integrity_fail",
       "critical",
@@ -536,6 +539,30 @@ export async function runCheck(
     summary,
     triggeredAlerts,
   };
+}
+
+/**
+ * WHAT: Resolve the open alert of a type once its check passes again.
+ * WHY: An alert raised by a passing-again check otherwise stays active until someone
+ *      resolves it by hand, as the 2026-11-15 integrity alert did for two weeks.
+ */
+export function resolveRecoveredAlert(alertType: string): number {
+  try {
+    const result = db
+      .prepare(
+        `UPDATE health_alerts
+         SET resolved_by = 'system', resolved_at = ?
+         WHERE alert_type = ? AND resolved_at IS NULL`
+      )
+      .run(Math.floor(Date.now() / 1000), alertType);
+    if (result.changes > 0) {
+      logger.info({ alertType, resolved: result.changes }, "[opshealth] alert auto-resolved");
+    }
+    return result.changes;
+  } catch (err) {
+    logger.warn({ err: errMsg(err), alertType }, "[opshealth] alert auto-resolve failed");
+    return 0;
+  }
 }
 
 /**
