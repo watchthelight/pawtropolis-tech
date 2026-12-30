@@ -465,7 +465,7 @@ describe("earnings", () => {
       ACTOR
     );
     recordAdjustment(order.id, null, "supplier_credit", 251, "CR-1", "Goodwill", ACTOR);
-    recordAdjustment(order.id, pack(order), "other_cost", 99, "", "Relabel", ACTOR);
+    recordAdjustment(order.id, pack(order), "other_cost", 99, "R-1", "Relabel", ACTOR);
     const ledger = sumUp(settle(merchDb().prepare("SELECT * FROM ledger").all() as never));
     const view = report(wholeTime, "UTC");
     for (const groups of [
@@ -525,8 +525,8 @@ describe("earnings", () => {
       recordActualCosts(
         pack(order),
         [{ kind: "production", amount: 5, currency: "EUR" }],
-        "",
-        "",
+        "INV-3",
+        "Corrected",
         ACTOR
       )
     ).toThrow(/exchange rate/);
@@ -593,8 +593,8 @@ describe("what waits for the operator", () => {
         .map((task) => task.text)
         .join("; ");
     set("in_production");
-    expect(says()).toContain("1 package should have arrived and has no tracking");
+    expect(says()).toContain("1 package should have arrived by now");
     set("shipped");
-    expect(says()).toContain("1 package was sent two weeks ago and its bill is not entered");
+    expect(says()).toContain("1 package was ordered two weeks ago and its bill is not entered");
   });
 });
