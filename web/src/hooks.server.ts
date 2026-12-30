@@ -4,6 +4,11 @@ import * as Sentry from "@sentry/sveltekit";
 import { env } from "$env/dynamic/public";
 import { getSession } from "$lib/server/session";
 import { getPreferences } from "$lib/server/preferences";
+import { building } from "$app/environment";
+import { stripeConfig } from "$lib/server/merch/config";
+import { guardMerch, merchHeaders } from "$lib/server/merch/guard";
+import { startWorker } from "$lib/server/merch/worker";
+import { isShopHost, scrubReport } from "$lib/shared/merch/host";
 
 // Side-effect: subscribe push sender to eventBus
 import "$lib/server/push/push-sender";
@@ -17,10 +22,40 @@ if (env.PUBLIC_SENTRY_DSN) {
     tracesSampleRate: 0.1,
     serverName: "pawtropolis-web",
     environment: process.env.NODE_ENV || "production",
+    beforeSend: (report) => scrubReport(report, env.PUBLIC_MERCH_ORIGIN),
+    beforeSendTransaction: (report) => scrubReport(report, env.PUBLIC_MERCH_ORIGIN),
   });
 }
 
+// The shop's jobs. Does nothing on a host without MERCH_DB_PATH.
+if (!building) {
+  try {
+    stripeConfig();
+  } catch (err) {
+    // The shop's own process does not start with a wrong key. The dashboard goes on without payments.
+    if (process.env.ORIGIN && process.env.ORIGIN === process.env.PUBLIC_MERCH_ORIGIN) throw err;
+    console.error("[merch]", err instanceof Error ? err.message : err);
+  }
+  startWorker();
+}
+
+/** The shop has its own look and no accounts. The dashboard's session is not even read. */
+const shopHandle = async ({ event, resolve }: Parameters<Handle>[0]) => {
+  guardMerch(event, true);
+  const response = await resolve(event, {
+    transformPageChunk: ({ html }) =>
+      html
+        .replace(/<script>\s*\(function \(\)[\s\S]*?paw-theme[\s\S]*?<\/script>/, "")
+        .replace(/<link rel="manifest"[^>]*>/, "")
+        .replace('content="#c850c0"', 'content="#14094a"'),
+  });
+  merchHeaders(event, response.headers, true);
+  return response;
+};
+
 const appHandle: Handle = async ({ event, resolve }) => {
+  if (isShopHost(event.url, env.PUBLIC_MERCH_ORIGIN)) return shopHandle({ event, resolve });
+
   const session = getSession(event.cookies);
 
   if (session) {
@@ -36,12 +71,14 @@ const appHandle: Handle = async ({ event, resolve }) => {
     };
   }
 
+  guardMerch(event, false);
+
   // Read preference cookies for SSR theme injection (zero-flash)
   const prefs = getPreferences(event.cookies);
 
   const isObservatory = event.url.pathname === "/observatory";
 
-  return resolve(event, {
+  const response = await resolve(event, {
     transformPageChunk: ({ html }) => {
       let out = html;
       // The public /observatory page is intentionally zero-JS and self-themed.
@@ -66,6 +103,8 @@ const appHandle: Handle = async ({ event, resolve }) => {
       return out;
     },
   });
+  merchHeaders(event, response.headers, false);
+  return response;
 };
 
 // Compose Sentry's handle wrapper with the app handle. Order matters:

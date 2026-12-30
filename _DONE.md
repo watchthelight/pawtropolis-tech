@@ -4,6 +4,71 @@ One-line dated ledger. Detail in [`done/`](./done/). Pair of [`_BACKLOG.md`](./_
 
 Reverse chronological by completion date.
 
+## 2026-12-30
+
+The merch shop, built and tested with fictional suppliers and test money. Not on the host yet.
+
+- [x] [Merch database in its own file with versioned migrations](done/00301.md) `High`
+- [x] [Backup and restore of the merch database](done/00302.md) `High`
+- [x] [Serve the shop on its own host, and nothing else there](done/00303.md) `High`
+- [x] [Access list for the merch workspace](done/00304.md) `Critical`
+- [x] [Audit log for merch changes](done/00305.md) `High`
+- [x] [Money in whole cents, rates in exact decimals](done/00306.md) `High`
+- [x] [Supplier contract that every connector follows](done/00307.md) `High`
+- [x] [Two fictional suppliers for development](done/00308.md) `High`
+- [x] [Read a supplier's CSV file](done/00309.md) `High`
+- [x] [Importing again changes nothing twice](done/00310.md) `High`
+- [x] [Show what changed at the supplier](done/00311.md) `High`
+- [x] [Suppliers page: connect, test, browse, sync, disconnect](done/00312.md) `High`
+- [x] [Compare suppliers for the same item](done/00313.md) `Medium`
+- [x] [Fetch supplier pictures safely](done/00314.md) `High`
+- [x] [Written comparison of Printful and Printify](done/00315.md) `Medium`
+- [x] [Add from supplier](done/00316.md) `High`
+- [x] [Product editor](done/00317.md) `High`
+- [x] [Pictures: upload, order, color, alt text, rights](done/00318.md) `High`
+- [x] [Artwork approval](done/00319.md) `High`
+- [x] [Publish checklist](done/00320.md) `High`
+- [x] [Preview as a customer](done/00321.md) `Medium`
+- [x] [Profit calculator](done/00322.md) `High`
+- [x] [Lowest price for a target margin](done/00323.md) `High`
+- [x] [Pricing table with a calculator per row](done/00324.md) `High`
+- [x] [Change many prices at once](done/00325.md) `High`
+- [x] [Exchange rates with source and date](done/00326.md) `Medium`
+- [x] [Margin floor](done/00327.md) `High`
+- [x] [Shipping table by supplier, profile and country](done/00328.md) `High`
+- [x] [Countries we sell to, with a review each](done/00329.md) `High`
+- [x] [Split a cart into packages](done/00330.md) `High`
+- [x] [Quotes that are stored and run out](done/00331.md) `High`
+- [x] [Addresses for every country](done/00332.md) `High`
+- [x] [Import terms before payment](done/00333.md) `High`
+- [x] [Look of the shop](done/00334.md) `High`
+- [x] [Front page and collections](done/00335.md) `High`
+- [x] [Product page](done/00336.md) `High`
+- [x] [Cart that survives and stays true](done/00337.md) `High`
+- [x] [Shipping, returns, privacy, terms and contact pages](done/00338.md) `Medium`
+- [x] [Checkout as a guest](done/00339.md) `High`
+- [x] [Payment simulator for development](done/00340.md) `High`
+- [x] [Payment messages count once](done/00342.md) `Critical`
+- [x] [Order page for the customer](done/00343.md) `High`
+- [x] [Mail for receipts and shipping](done/00344.md) `Medium`
+- [x] [Switches that stop checkout and automatic orders](done/00345.md) `Critical`
+- [x] [Orders list and order page](done/00346.md) `High`
+- [x] [Job queue that never orders twice](done/00347.md) `Critical`
+- [x] [Orders by hand](done/00348.md) `High`
+- [x] [Shipments and tracking](done/00349.md) `High`
+- [x] [Refund and supplier cancellation are two things](done/00350.md) `High`
+- [x] [Returns, reships and lost parcels](done/00351.md) `Medium`
+- [x] [Ledger with entries that are never rewritten](done/00352.md) `Critical`
+- [x] [Earnings page](done/00353.md) `High`
+- [x] [Reconciliation](done/00354.md) `High`
+- [x] [Running costs](done/00355.md) `Medium`
+- [x] [CSV exports](done/00356.md) `High`
+- [x] [Browser test of the whole demo](done/00357.md) `High`
+- [x] [All repo gates on the branch](done/00358.md) `High`
+- [x] [Operator guide](done/00359.md) `High`
+- [x] [Launch runbook with the way back](done/00360.md) `High`
+- [x] [Alerts for what goes wrong](done/00362.md) `Medium`
+
 ## 2026-11-15
 
 - [x] [Owner decisions from the v26 audit](done/00287.md) `High` All sixteen decided by the owner. The two held changes are merged, the dashboard deploy waits for CI and three dead files are gone. The rest is in #00289 to #00296 and ships with 26.1.0.

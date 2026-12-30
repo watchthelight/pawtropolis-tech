@@ -1,0 +1,238 @@
+/*
+ * The shop's look comes from the logo: magenta that drips, a cyan skyline, a
+ * peach evening sky, and the solid indigo shadow behind every shape. It is not
+ * the dashboard's look, and it does not follow the dashboard's themes.
+ */
+.shop {
+  --ink: #170b4b;
+  --soft: #554c80;
+  --ground: #e9f7fd;
+  --paper: #ffffff;
+  --pink: #c400b0;
+  --hot: #ff2bdc;
+  --sky: #12c4f5;
+  --deep: #00698a;
+  --peach: #ffd9b8;
+  --line: #b9d9e8;
+  --bad: #b3122f;
+  --lift: 5px 5px 0 var(--ink);
+  color-scheme: light;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "Figtree Variable", system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.shop h1,
+.shop h2,
+.shop h3 {
+  font-family: "Fredoka Variable", "Figtree Variable", sans-serif;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.shop h1 {
+  font-size: clamp(2rem, 5vw, 3.1rem);
+}
+.shop h2 {
+  font-size: 1.45rem;
+}
+.shop h3 {
+  font-size: 1.1rem;
+}
+.shop p {
+  margin: 0;
+}
+.shop a {
+  color: inherit;
+}
+.shop main a:not(.button, .choice, .card) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shop :focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 3px;
+}
+.shop .wrap {
+  width: min(72rem, 100% - 2rem);
+  margin-inline: auto;
+}
+.shop .stack {
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
+  min-width: 0;
+}
+.shop .tight {
+  gap: 0.5rem;
+}
+.shop .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.shop .between {
+  justify-content: space-between;
+}
+.shop .muted {
+  color: var(--soft);
+  font-size: 0.92rem;
+}
+.shop .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.shop .panel {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  min-width: 0;
+}
+.shop .two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .shop .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.shop .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.55rem 1.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    600 1.02rem/1.2 "Fredoka Variable",
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+.shop .button.main {
+  background: var(--pink);
+  color: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.shop .button.main:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+.shop .button:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.shop .button:disabled {
+  background: #dfe6ee;
+  color: #5b5a72;
+  border-color: #8b8aa3;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.shop .button.small {
+  min-height: 2.75rem;
+  padding: 0.3rem 1rem;
+  font-size: 0.92rem;
+}
+.shop .link {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.shop label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.shop input:not([type="radio"], [type="checkbox"]),
+.shop select {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.4rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.shop [aria-invalid="true"] {
+  border-color: var(--bad) !important;
+}
+.shop .error {
+  color: var(--bad);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+.shop .note {
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--peach);
+  padding: 0.75rem 1rem;
+}
+.shop .note.bad {
+  background: #ffe1e6;
+}
+.shop .shot {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ground);
+}
+.shop .sum {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.shop .sum dd {
+  margin: 0;
+  text-align: right;
+}
+.shop .sum .total {
+  padding-top: 0.6rem;
+  border-top: 2px solid var(--ink);
+  font:
+    600 1.25rem/1.3 "Fredoka Variable",
+    sans-serif;
+}
+.shop table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+}
+.shop th,
+.shop td {
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
