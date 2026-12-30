@@ -30,7 +30,7 @@
 								<td class={tone}>{label}</td>
 								<td class="r num">{variant.cost === null ? 'unknown' : formatMoney(variant.cost, variant.currency)}</td>
 								<td class="r num muted">{variant.retail === null ? '' : formatMoney(variant.retail, variant.currency)}</td>
-								<td>{variant.design_ref || 'none'}</td>
+								<td>{#if variant.design_ref}{variant.design_ref}{:else if data.item.kind === 'blank'}none{:else}<span class="warn">Print file missing</span>{/if}</td>
 							</tr>
 						{/each}
 					</tbody>

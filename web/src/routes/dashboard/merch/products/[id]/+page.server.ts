@@ -167,8 +167,8 @@ export const actions: Actions = {
     );
     return "Picture saved";
   }),
-  move: act((form, product) => {
-    moveImage(product, id(form, "image"), text(form, "step") === "up" ? -1 : 1);
+  move: act((form, product, actor) => {
+    moveImage(product, id(form, "image"), text(form, "step") === "up" ? -1 : 1, actor);
     return "Order changed";
   }),
   remove: act((form, _product, actor) => {

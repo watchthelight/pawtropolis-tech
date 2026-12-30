@@ -9,15 +9,24 @@ import {
   openChanges,
 } from "$lib/server/merch/catalog";
 import { attempt, ids } from "$lib/server/merch/form";
+import { allVariants, variantIssues } from "$lib/server/merch/products";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ locals, params }) => {
   requireMerch(locals);
   const supplier = getSupplier(Number(params.id));
   if (!supplier) error(404, "There is no such supplier");
+  const low = new Set(
+    allVariants()
+      .filter((variant) => variantIssues(variant).some((issue) => issue.key === "floor"))
+      .map((variant) => variant.id)
+  );
   return {
     supplier: listSuppliers().find((row) => row.id === supplier.id)!,
-    changes: openChanges(supplier.id),
+    changes: openChanges(supplier.id).map((change) => ({
+      ...change,
+      underFloor: change.variant_id !== null && low.has(change.variant_id),
+    })),
     history: importHistory(supplier.id),
   };
 };

@@ -114,8 +114,8 @@
 
 			<details class="card">
 				<summary>Price history</summary>
-				<div class="scroll"><table><thead><tr><th>When</th><th>SKU</th><th class="r">Before</th><th class="r">After</th><th>From</th></tr></thead>
-					<tbody>{#each data.history as entry (entry.id)}<tr><td class="num">{showTime(entry.at)}</td><td>{entry.sku}</td><td class="r num">{entry.old_price === null ? 'none' : formatMoney(entry.old_price)}</td><td class="r num">{entry.new_price === null ? 'none' : formatMoney(entry.new_price)}</td><td>{entry.reason}</td></tr>{:else}<tr><td colspan="5" class="muted">No price was set yet</td></tr>{/each}</tbody></table></div>
+				<div class="scroll"><table><thead><tr><th>When</th><th>SKU</th><th class="r">Before</th><th class="r">After</th><th>Why</th><th>Who</th></tr></thead>
+					<tbody>{#each data.history as entry (entry.id)}<tr><td class="num">{showTime(entry.at)}</td><td>{entry.sku}</td><td class="r num">{entry.old_price === null ? 'none' : formatMoney(entry.old_price)}</td><td class="r num">{entry.new_price === null ? 'none' : formatMoney(entry.new_price)}</td><td>{entry.reason}</td><td class="faint">{entry.actor}</td></tr>{:else}<tr><td colspan="6" class="muted">No price was set yet</td></tr>{/each}</tbody></table></div>
 			</details>
 		</div>
 

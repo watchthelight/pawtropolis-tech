@@ -139,7 +139,8 @@ export function variantIssues(
           : "Unavailable at the supplier",
     });
   }
-  if (variant.kind === "blank")
+  // A blank sells only when somebody said that it is meant to have no print.
+  if (variant.kind === "blank" && !variant.ready_made)
     issues.push({ key: "blank", text: "A blank item without our art cannot be sold" });
   else if (!variant.ready_made) {
     if (!variant.design_ref) issues.push({ key: "artwork", text: "The print file is missing" });
@@ -156,7 +157,8 @@ export function variantIssues(
     const earned = unitEarnings(variant, variant.price, settings);
     if (
       earned &&
-      !variant.floor_exception &&
+      // The exception was given for the cost of that day. A dearer item needs a new one.
+      !(variant.floor_exception && variant.cost! <= (variant.approved_cost ?? 0)) &&
       (earned.margin === null || earned.margin < settings.marginFloorPpm)
     ) {
       issues.push({ key: "floor", text: "The margin is under the floor" });
@@ -496,7 +498,10 @@ export function setPrices(changes: PriceChange[], reason: string, actor: string)
 export function allowBelowFloor(variantId: number, reason: string, actor: string): void {
   if (!reason.trim()) throw new Error("Write why this price is all right");
   merchDb()
-    .prepare("UPDATE variants SET floor_exception = ? WHERE id = ?")
+    .prepare(
+      `UPDATE variants SET floor_exception = ?,
+         approved_cost = (SELECT cost FROM source_variants WHERE id = variants.source_variant_id) WHERE id = ?`
+    )
     .run(reason.trim(), variantId);
   audit(actor, "price.floor_exception", "variant", variantId, { reason: reason.trim() });
 }
@@ -583,7 +588,7 @@ export function updateImage(
   audit(actor, "image.change", "image", id, { rights: change.rights });
 }
 
-export function moveImage(productId: number, imageId: number, step: -1 | 1): void {
+export function moveImage(productId: number, imageId: number, step: -1 | 1, actor: string): void {
   inTransaction(() => {
     const ids = getImages(productId).map((image) => image.id);
     const at = ids.indexOf(imageId);
@@ -592,6 +597,7 @@ export function moveImage(productId: number, imageId: number, step: -1 | 1): voi
     [ids[at], ids[to]] = [ids[to]!, ids[at]!];
     const write = merchDb().prepare("UPDATE product_images SET position = ? WHERE id = ?");
     ids.forEach((id, index) => write.run(index + 1, id));
+    audit(actor, "image.move", "image", imageId, { to: to + 1 });
   });
 }
 
@@ -666,9 +672,16 @@ export function checklist(id: number): CheckPoint[] {
           ? of("removed", "unavailable", "supplier", "blank")
           : of("removed", "supplier", "blank"),
       `${left} ${left === 1 ? "variant is" : "variants are"} available${out.length > 0 ? `. Sold out: ${out.map((row) => row.variant.sku).join(", ")}` : ""}`,
-      `${here}#variants`
+      of("supplier").length > 0 ? "/dashboard/merch/suppliers" : `${here}#variants`
     ),
-    point("artwork", of("artwork"), "Artwork is approved for every variant", `${here}#variants`),
+    point(
+      "artwork",
+      of("artwork"),
+      "Artwork is approved for every variant",
+      of("artwork").some((text) => text.includes("missing"))
+        ? `${here}#variants`
+        : "/dashboard/merch/products/artwork"
+    ),
     point(
       "images",
       [
@@ -682,7 +695,14 @@ export function checklist(id: number): CheckPoint[] {
       "Every color has a picture we may use",
       `${here}#images`
     ),
-    point("cost", of("cost", "rate"), "Every cost is known", `${here}#variants`),
+    point(
+      "cost",
+      of("cost", "rate"),
+      "Every cost is known",
+      of("cost").length > 0
+        ? "/dashboard/merch/suppliers/import"
+        : "/dashboard/merch/settings#rates"
+    ),
     point(
       "price",
       of("price", "floor"),
@@ -762,6 +782,7 @@ export function listProducts() {
   return rows.map((row) => {
     const variants = getVariants(row.id).filter((variant) => variant.included);
     const prices = variants.flatMap((variant) => (variant.price === null ? [] : [variant.price]));
+    const issues = variants.map((variant) => variantIssues(variant, settings));
     return {
       id: row.id,
       title: row.title,
@@ -771,7 +792,8 @@ export function listProducts() {
       updatedAt: row.updated_at,
       image: getImages(row.id)[0]?.file ?? null,
       variants: variants.length,
-      blocked: variants.filter((variant) => variantIssues(variant, settings).length > 0).length,
+      blocked: issues.filter((list) => list.length > 0).length,
+      underFloor: issues.filter((list) => list.some((issue) => issue.key === "floor")).length,
       priceFrom: prices.length ? Math.min(...prices) : null,
       priceTo: prices.length ? Math.max(...prices) : null,
     };

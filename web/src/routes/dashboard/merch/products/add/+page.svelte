@@ -5,6 +5,7 @@
 	import Notice from '$lib/components/merch/Notice.svelte';
 	import State from '$lib/components/merch/State.svelte';
 	import { formatMoney } from '$lib/shared/merch/money';
+	import { showTime } from '$lib/shared/merch/labels';
 
 	let { data, form } = $props();
 	const BASE = '/dashboard/merch';
@@ -38,18 +39,20 @@
 			<p class="muted">{data.result.total} {data.result.total === 1 ? 'product' : 'products'}. Open one to choose single variants, or tick several to take all their variants.</p>
 			<div class="scroll">
 				<table>
-					<thead><tr><th></th><th>Product</th><th>Category</th><th class="r">Available</th><th class="r">Cost</th><th>In your shop</th></tr></thead>
+					<thead><tr><th></th><th>Product</th><th>Category</th><th class="r">Available</th><th class="r">Cost</th><th class="r">Suggested price</th><th>Checked</th><th>In your shop</th></tr></thead>
 					<tbody>
 						{#each data.result.rows as item (item.id)}
 							<tr class:picked={picked.includes(item.id)}>
 								<td><input type="checkbox" name="item" value={item.id} bind:group={picked} aria-label="Choose {item.title}" /></td>
-								<td><a href="{BASE}/products/add/{item.id}">{item.title}</a><br /><span class="faint">{item.external_id}{item.print_provider ? `, made by ${item.print_provider}` : ''}{item.kind === 'blank' ? ', blank without a print' : ''}</span></td>
+								<td><a href="{BASE}/products/add/{item.id}">{item.title}</a><br /><span class="faint">{item.external_id}{item.print_provider ? `, made by ${item.print_provider}` : ''}{item.kind === 'blank' ? ', blank without a print' : ''}</span>{#if item.kind !== 'blank' && item.without_design > 0}<br /><span class="warn">{item.without_design} without a print file</span>{/if}</td>
 								<td>{item.category}</td>
 								<td class="r num">{item.available} of {item.variants}</td>
 								<td class="r num">{cost(item.cost_from, item.cost_to, item.currency)}</td>
+								<td class="r num muted">{item.retail_from === null ? 'none' : `from ${formatMoney(item.retail_from, item.currency)}`}</td>
+								<td class="num muted">{showTime(item.checked_at)}</td>
 								<td>{#if item.product_id}<a href="{BASE}/products/{item.product_id}">Open</a> <State state={item.product_state ?? 'draft'} />{:else}<span class="muted">No</span>{/if}</td>
 							</tr>
-						{:else}<tr><td colspan="6" class="muted">Nothing matches.</td></tr>{/each}
+						{:else}<tr><td colspan="8" class="muted">Nothing matches.</td></tr>{/each}
 					</tbody>
 				</table>
 			</div>

@@ -34,7 +34,7 @@
 							<td><a href="{BASE}/products/{product.id}">{product.title}</a></td>
 							<td><State state={product.state} /></td>
 							<td>{product.supplier}</td>
-							<td class="r num">{product.variants}{#if product.blocked}<br /><span class="warn">{product.blocked} not sellable</span>{/if}</td>
+							<td class="r num">{product.variants}{#if product.blocked}<br /><span class="warn">{product.blocked} not sellable</span>{/if}{#if product.underFloor}<br /><span class="bad">{product.underFloor} under the margin floor</span>{/if}</td>
 							<td class="r num">{price(product.priceFrom, product.priceTo)}</td>
 							<td class="num muted">{showDate(product.updatedAt)}</td>
 						</tr>

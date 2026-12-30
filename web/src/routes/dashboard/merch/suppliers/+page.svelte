@@ -108,7 +108,7 @@
 						{#each data.history as entry (entry.id)}
 							<tr>
 								<td class="num">{showTime(entry.at)}</td><td>{entry.supplier_name ?? ''}</td><td>{entry.file_name ?? 'Sync'}</td>
-								<td><span class="pill {entry.status === 'ok' ? 'good' : entry.status === 'failed' ? 'bad' : 'warn'}">{entry.status}</span></td>
+								<td><span class="pill {entry.status === 'complete' ? 'good' : entry.status === 'failed' ? 'bad' : 'warn'}">{entry.status}</span></td>
 								<td class="r num">{entry.created}</td><td class="r num">{entry.changed}</td><td class="r num">{entry.unchanged}</td><td class="r num">{entry.removed}</td>
 							</tr>
 						{/each}

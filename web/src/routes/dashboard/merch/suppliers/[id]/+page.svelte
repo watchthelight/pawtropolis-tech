@@ -40,7 +40,7 @@
 								<td>{FIELD[change.field] ?? change.field}</td>
 								<td class="num">{show(change.field, change.old_value, change.currency)}</td>
 								<td class="num">{show(change.field, change.new_value, change.currency)}</td>
-								<td class="num">{change.price === null ? 'none' : formatMoney(change.price)}</td>
+								<td class="num">{change.price === null ? 'none' : formatMoney(change.price)}{#if change.underFloor}<br /><a class="bad" href="{BASE}/pricing?product={change.product_id}">under the margin floor</a>{/if}</td>
 								<td class="num faint">{showTime(change.at)}</td>
 							</tr>
 						{/each}

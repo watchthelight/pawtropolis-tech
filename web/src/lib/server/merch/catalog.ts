@@ -426,6 +426,7 @@ export async function syncSupplier(
         .prepare("UPDATE suppliers SET last_error = ?, last_error_at = ? WHERE id = ?")
         .run(message, Date.now(), id);
       recordImport(id, "sync", actor, { status: "failed", errors: [{ message }] });
+      audit(actor, "supplier.sync_failed", "supplier", id, { message });
     });
     throw err;
   }
@@ -555,7 +556,9 @@ export function decideChanges(
       if (hit.changes && decision === "accepted") {
         merchDb()
           .prepare(
-            `UPDATE variants SET approved_cost = (SELECT cost FROM source_variants WHERE id = variants.source_variant_id)
+            `UPDATE variants SET floor_exception = CASE WHEN approved_cost IS NULL OR approved_cost <
+               (SELECT cost FROM source_variants WHERE id = variants.source_variant_id) THEN '' ELSE floor_exception END,
+               approved_cost = (SELECT cost FROM source_variants WHERE id = variants.source_variant_id)
              WHERE source_variant_id = (SELECT source_variant_id FROM source_changes WHERE id = ? AND field IN ('cost','currency'))`
           )
           .run(id);
@@ -611,6 +614,8 @@ export function browse(supplierId: number, filter: BrowseFilter) {
          (SELECT COUNT(*) FROM source_variants v WHERE v.source_product_id = p.id AND v.removed_at IS NULL AND v.availability = 'available') AS available,
          (SELECT MIN(cost) FROM source_variants v WHERE v.source_product_id = p.id AND v.removed_at IS NULL) AS cost_from,
          (SELECT MAX(cost) FROM source_variants v WHERE v.source_product_id = p.id AND v.removed_at IS NULL) AS cost_to,
+         (SELECT MIN(retail) FROM source_variants v WHERE v.source_product_id = p.id AND v.removed_at IS NULL) AS retail_from,
+         (SELECT COUNT(*) FROM source_variants v WHERE v.source_product_id = p.id AND v.removed_at IS NULL AND v.design_ref = '') AS without_design,
          (SELECT MIN(currency) FROM source_variants v WHERE v.source_product_id = p.id) AS currency
        ${from} ORDER BY p.title LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`
     )
@@ -622,6 +627,8 @@ export function browse(supplierId: number, filter: BrowseFilter) {
     category: string;
     print_provider: string;
     checked_at: number;
+    retail_from: number | null;
+    without_design: number;
     product_id: number | null;
     product_state: string | null;
     variants: number;
