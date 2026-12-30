@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-ANW-1.0
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { DASHBOARD, OPERATOR, sessionCookie, SHOP, SHOP_DIRECT } from "./env";
@@ -269,6 +270,122 @@ test("the operator sends it out and sees what it earned", async () => {
   await shot(desk, "shipping");
   await desk.goto(`${MERCH}/settings`);
   await shot(desk, "settings");
+});
+
+test("a dearer item, a late parcel and a refund", async () => {
+  const dearer = readFileSync("../tests/fixtures/merch-supplier-demo.csv", "utf8").replace(
+    "Pine,S,18.00",
+    "Pine,S,19.50"
+  );
+  await desk.goto(`${MERCH}/suppliers/import`);
+  await desk.locator('input[type="file"]').setInputFiles({
+    name: "dearer.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(dearer),
+  });
+  await desk.getByRole("button", { name: "Check the file" }).click();
+  await says(desk, "What the import will do");
+  await desk.getByRole("button", { name: /^Import \d/ }).click();
+  await says(desk, "The file is imported");
+  await desk.goto(`${MERCH}/suppliers`);
+  await desk.getByRole("link", { name: "Demo North" }).click();
+  const change = desk.locator("#changes tbody tr");
+  await expect(change).toHaveCount(1);
+  await expect(change).toContainText("$18.00");
+  await expect(change).toContainText("$19.50");
+  await shot(desk, "supplier-changes");
+  await desk.getByRole("button", { name: "Accept the chosen" }).click();
+  await says(desk, "1 change accepted");
+  await desk.goto(`${MERCH}/products`);
+  await expect(desk.locator("tbody tr")).toHaveCount(2);
+
+  await desk.goto(`${MERCH}/orders`);
+  await desk.locator("tbody a").first().click();
+  await desk.getByLabel("New state of the shipment").selectOption("delayed");
+  await desk.getByRole("button", { name: "Set", exact: true }).first().click();
+  await says(desk, "Shipment changed");
+  // The order was placed at the old cost, and it keeps it.
+  await expect(desk.locator("section.card", { hasText: "Package 1" }).first()).toContainText(
+    "$18.00"
+  );
+  await desk.getByText("Send money back", { exact: true }).click();
+  await desk.getByLabel(/^Items, up to/).fill("8.00");
+  await desk.getByLabel(/^Tax, up to/).fill("1.00");
+  await desk.locator('form[action="?/refund"]').getByLabel("Why").fill("Print is a little faded");
+  await desk.getByLabel("Send it to the customer").check();
+  await desk.getByRole("button", { name: "Refund", exact: true }).click();
+  await says(desk, "$11.80");
+  await shot(desk, "order-refunded");
+  await shop.reload();
+  await says(shop, "We sent $9.00 back to your card");
+  await says(shop, /delayed/);
+  await shot(shop, "shop-order-refunded");
+});
+
+test("the checkout works with the keyboard alone", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(SHOP);
+  /** Tabs until the wanted thing has the focus. Fails when the keyboard cannot reach it. */
+  const reach = async (name: RegExp) => {
+    for (let steps = 0; steps < 60; steps++) {
+      await page.keyboard.press("Tab");
+      const text = await page.evaluate(() => {
+        const at = document.activeElement as HTMLInputElement | null;
+        return `${at?.labels?.[0]?.textContent ?? ""} ${at?.getAttribute("aria-label") ?? ""} ${at?.textContent ?? ""}`;
+      });
+      if (name.test(text)) return;
+    }
+    throw new Error(`The keyboard does not reach ${name}`);
+  };
+  await reach(/Pawtropolis Hoodie/);
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/products/);
+  // One stop for the group, then the arrow keys pick the size.
+  await reach(/^\s*S\s*$|^\s*S\s{2}/);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "M", exact: true })).toBeChecked();
+  await reach(/Add to cart/);
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/cart/);
+  await reach(/Go to checkout/);
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/checkout/);
+  await page.getByLabel("Country").selectOption("HK");
+  const fields: Array<[RegExp, string]> = [
+    [/Full name/, "陳大文"],
+    [/Street and number/, "1 Example Road"],
+    [/^City/, "Hong Kong"],
+  ];
+  await page.getByLabel(/^E-mail/).fill("buyer@example.com");
+  for (const [label, text] of fields) {
+    await reach(label);
+    await page.keyboard.type(text);
+  }
+  // Hong Kong has no postal codes, so there is no field for one.
+  await expect(page.getByLabel(/Postal/)).toHaveCount(0);
+  await reach(/See shipping and total/);
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/review/);
+  await says(page, "陳大文");
+  await context.close();
+});
+
+test("no rate means no sale, and the item is named", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${SHOP}/products/pawtropolis-tee`);
+  await page.getByRole("radio").first().check({ force: true });
+  await page.getByRole("button", { name: /Add to cart/ }).click();
+  await page.waitForURL(/cart/);
+  await page.goto(`${SHOP}/checkout?country=HK`);
+  await page.getByLabel(/^E-mail/).fill("buyer@example.com");
+  await page.getByLabel("Full name").fill("Test Buyer");
+  await page.getByLabel("Street and number").fill("1 Example Road");
+  await page.getByLabel("City").fill("Hong Kong");
+  await page.getByRole("button", { name: "See shipping and total" }).click();
+  await expect(page.getByRole("alert")).toContainText("Pawtropolis Tee");
+  await context.close();
 });
 
 test("the shop works without scripts", async ({ browser }) => {

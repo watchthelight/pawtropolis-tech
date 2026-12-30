@@ -14,5 +14,10 @@ export default defineConfig({
   workers: 1,
   timeout: 90_000,
   reporter: "list",
-  use: { channel: "chrome", trace: "retain-on-failure", actionTimeout: 8_000 },
+  use: {
+    channel: "chrome",
+    trace: "retain-on-failure",
+    actionTimeout: 8_000,
+    navigationTimeout: 10_000,
+  },
 });
