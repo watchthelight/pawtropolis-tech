@@ -283,7 +283,7 @@ CREATE TABLE orders (
   token_hash TEXT NOT NULL UNIQUE,
   token_expires_at INTEGER NOT NULL,
   revision INTEGER NOT NULL DEFAULT 1,
-  quote_id TEXT NOT NULL REFERENCES quotes(id),
+  quote_id TEXT NOT NULL UNIQUE REFERENCES quotes(id),
   is_test INTEGER NOT NULL,
   email TEXT NOT NULL,
   address TEXT NOT NULL,

@@ -225,6 +225,9 @@ export async function placeOrder(
   if (previous?.payment_state === "pending") await closeOrder(previous.id, "superseded");
 
   const order = inTransaction(() => {
+    // Asked again: another tab may have paid with this offer while the old order was closed.
+    if (getQuote(quote.id)?.usedByOrder !== null)
+      throw new CheckoutError("stale", "This offer was used already. Check the new total.");
     confirmQuote(quote, cart);
     const number = newNumber();
     const { body } = quote;
@@ -837,8 +840,35 @@ export function setPackageState(
   });
 }
 
-/** A package cancelled before production costs nothing. Bills that came anyway stay. */
+/** True once the supplier has started, as far as the shop has heard. */
+function wasProduced(pack: PackageRow): boolean {
+  if (["in_production", "partly_shipped", "shipped", "delivered"].includes(pack.state)) return true;
+  return (
+    merchDb()
+      .prepare(
+        `SELECT EXISTS (SELECT 1 FROM shipments WHERE package_id = @id) OR EXISTS (SELECT 1 FROM audit_log
+           WHERE entity = 'package' AND entity_id = CAST(@id AS TEXT) AND action = 'package.in_production')`
+      )
+      .pluck()
+      .get({ id: pack.id }) === 1
+  );
+}
+
+/** What cancelling can still reach, in words for the operator. */
+export function stopText(pack: PackageRow, canAskToCancel: boolean): string {
+  if (pack.state === "cancelled") return "This package is cancelled.";
+  if (wasProduced(pack))
+    return "Production has started or is done. It cannot be stopped from here, and its costs stay.";
+  if (pack.supplier_order_id === null && pack.submitted_at === null)
+    return "It is not ordered yet. Cancelling costs nothing.";
+  return canAskToCancel
+    ? "It is ordered, and production has not been reported. The supplier is asked to stop it."
+    : "It is ordered, and production has not been reported. Ask the supplier to stop it first.";
+}
+
+/** A package cancelled before production costs nothing. Later, the estimate stays until the bill comes. */
 function reverseCosts(pack: PackageRow, actor: string): void {
+  if (wasProduced(pack)) return;
   const rows = entriesOf(pack.order_id).filter((row) => row.package_id === pack.id);
   for (const kind of new Set(
     rows.filter((row) => row.basis === "estimate").map((row) => row.kind)
@@ -919,7 +949,7 @@ export function submissionProblem(id: number): string | null {
 export function queueSubmissions(orderId: number): void {
   for (const pack of getPackages(orderId))
     if (pack.state === "ready")
-      enqueue("submit_package", `submit:${pack.id}`, { packageId: pack.id });
+      enqueue("submit_package", `submit:${pack.id}`, { packageId: pack.id, automatic: true });
 }
 
 export interface InvoiceAmount {
@@ -938,6 +968,8 @@ export function recordActualCosts(
   actor: string,
   key: string = randomBytes(8).toString("hex")
 ): void {
+  if (!receiptRef.trim())
+    throw new Error("Enter the invoice number or where the amount comes from");
   inTransaction(() => {
     const pack = getPackage(packageId);
     const rows = entriesOf(pack.order_id).filter(
@@ -953,6 +985,8 @@ export function recordActualCosts(
       const booked = known.reduce((sum, row) => sum + row.amount, 0);
       const difference = -cost.amount - booked;
       if (known.length > 0 && difference === 0) continue;
+      if (known.length > 0 && !reason.trim())
+        throw new Error("This cost was confirmed before. Write in the note why it changes");
       addEntry({
         orderId: pack.order_id,
         packageId,
@@ -987,6 +1021,7 @@ export function recordAdjustment(
 ): void {
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error("Enter an amount over zero");
   if (!reason.trim()) throw new Error("Write what this is for");
+  if (!receiptRef.trim()) throw new Error("Enter the receipt or where the amount comes from");
   inTransaction(() => {
     if (packageId !== null && getPackage(packageId).order_id !== orderId)
       throw new Error("The package belongs to another order");
@@ -1030,6 +1065,46 @@ export function markSubmitted(packageId: number, supplierOrderId: string): void 
       "UPDATE packages SET state = 'submitted', supplier_order_id = ?, submitted_at = COALESCE(submitted_at, ?), attention_reason = NULL WHERE id = ?"
     )
     .run(supplierOrderId, Date.now(), packageId);
+}
+
+/**
+ * The supplier sends the items again. It costs money and is no new sale: the price
+ * of the replacement is a cost of the same order, next to the first bill.
+ */
+export function recordReplacement(
+  packageId: number,
+  replacement: { supplierOrderId: string; cost: number; receiptRef: string; reason: string },
+  actor: string
+): void {
+  inTransaction(() => {
+    const pack = getPackage(packageId);
+    const id = replacement.supplierOrderId.trim();
+    if (!id || id.length > 100) throw new Error("Enter the supplier's number for the replacement");
+    if (!replacement.reason.trim()) throw new Error("Write why it is sent again");
+    if (!Number.isSafeInteger(replacement.cost) || replacement.cost < 0)
+      throw new Error("A cost has to be zero or more");
+    if (
+      pack.supplier_order_id === null ||
+      !["partly_shipped", "shipped", "delivered", "attention"].includes(pack.state)
+    )
+      throw new Error("Only a package that was sent can be replaced");
+    if (replacement.cost > 0)
+      recordAdjustment(
+        pack.order_id,
+        packageId,
+        "other_cost",
+        replacement.cost,
+        replacement.receiptRef.trim() || id,
+        `Replacement ${id}: ${replacement.reason.trim()}`,
+        actor
+      );
+    merchDb()
+      .prepare(
+        "UPDATE packages SET state = 'submitted', attention_reason = NULL, supplier_order_id = ? WHERE id = ?"
+      )
+      .run(`${pack.supplier_order_id}, replacement ${id}`, packageId);
+    audit(actor, "package.replace", "package", packageId, { reason: replacement.reason.trim() });
+  });
 }
 
 export function addShipment(
@@ -1083,7 +1158,11 @@ export function updateShipment(id: number, state: ShipmentRow["state"], actor: s
       .all(pack.id) as string[];
     if (state === "lost" || state === "returned")
       setPackageState(pack.id, "attention", actor, `A parcel was ${state}`);
-    else if (pack.state === "shipped" && all.every((value) => value === "delivered"))
+    else if (
+      pack.state === "shipped" &&
+      // A lost parcel that was replaced does not hold the package open.
+      all.every((value) => ["delivered", "lost", "returned"].includes(value))
+    )
       setPackageState(pack.id, "delivered", actor);
     audit(actor, `shipment.${state}`, "shipment", id);
     if (state === "delayed" || state === "delivered")
@@ -1093,7 +1172,41 @@ export function updateShipment(id: number, state: ShipmentRow["state"], actor: s
 
 // -- Lists and upkeep -------------------------------------------------------
 
-export function listOrders(filter: { state?: string; q?: string; page?: number }) {
+/** The state of the whole order, worked out from its packages. The one that needs most comes first. */
+export function fulfillmentState(states: PackageState[]): PackageState {
+  const open = states.filter((state) => state !== "cancelled");
+  if (open.length === 0) return "cancelled";
+  const all = (...wanted: PackageState[]) => open.every((state) => wanted.includes(state));
+  if (open.includes("attention")) return "attention";
+  if (all("delivered")) return "delivered";
+  if (all("shipped", "delivered")) return "shipped";
+  if (open.some((state) => ["partly_shipped", "shipped", "delivered"].includes(state)))
+    return "partly_shipped";
+  for (const state of ["awaiting_payment", "ready", "submitting", "submitted"] as const)
+    if (open.includes(state)) return state;
+  return "in_production";
+}
+
+const DAYS = (count: number) => Date.now() - count * DAY;
+/** Conditions on a package `p`. The overview counts them and the list shows them. */
+export const LATE = () =>
+  `((p.state IN ('submitting','submitted','in_production') AND p.delivery_to < ${DAYS(1)}) OR (p.state IN ('partly_shipped','shipped') AND p.delivery_to < ${DAYS(5)}))`;
+export const UNBILLED = () =>
+  `(p.state IN ('shipped','delivered','cancelled') AND p.submitted_at < ${DAYS(14)} AND EXISTS (SELECT 1 FROM ledger l WHERE l.package_id = p.id AND l.kind = 'production')
+    AND NOT EXISTS (SELECT 1 FROM ledger l WHERE l.package_id = p.id AND l.kind = 'production' AND l.basis = 'actual'))`;
+
+export const orderCountries = () =>
+  merchDb().prepare("SELECT DISTINCT country FROM orders ORDER BY 1").pluck().all() as string[];
+
+export interface OrderFilter {
+  state?: string;
+  q?: string;
+  page?: number;
+  supplierId?: number;
+  country?: string;
+}
+
+export function listOrders(filter: OrderFilter) {
   const where = ["1 = 1"];
   if (filter.state === "open")
     where.push(
@@ -1101,13 +1214,28 @@ export function listOrders(filter: { state?: string; q?: string; page?: number }
     );
   else if (filter.state === "hold") where.push("o.hold_reason IS NOT NULL");
   else if (filter.state === "unpaid") where.push("o.paid_at IS NULL");
+  else if (filter.state === "late" || filter.state === "unbilled")
+    where.push(
+      `EXISTS (SELECT 1 FROM packages p WHERE p.order_id = o.id AND ${filter.state === "late" ? LATE() : UNBILLED()})`
+    );
+  else if (filter.state === "refund_open")
+    where.push(
+      "EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id AND r.state = 'requested')"
+    );
   else if (filter.state === "refunded")
     where.push("o.payment_state IN ('partly_refunded','refunded')");
   else if (filter.state && filter.state !== "all")
     where.push("EXISTS (SELECT 1 FROM packages p WHERE p.order_id = o.id AND p.state = @state)");
   else if (filter.state !== "all") where.push("o.paid_at IS NOT NULL");
   if (filter.q) where.push("(o.number LIKE @like ESCAPE '\\' OR o.email LIKE @like ESCAPE '\\')");
+  if (filter.supplierId)
+    where.push(
+      "EXISTS (SELECT 1 FROM packages p WHERE p.order_id = o.id AND p.supplier_id = @supplier)"
+    );
+  if (filter.country) where.push("o.country = @country");
   const values = {
+    supplier: filter.supplierId ?? 0,
+    country: filter.country ?? "",
     state: filter.state ?? "",
     like: `%${(filter.q ?? "").trim().replace(/[\\%_]/g, "\\$&")}%`,
   };
@@ -1127,6 +1255,7 @@ export function listOrders(filter: { state?: string; q?: string; page?: number }
     page,
     pages: Math.max(1, Math.ceil(total / size)),
     rows: rows.map((order) => ({
+      fulfillment: fulfillmentState(getPackages(order.id).map((pack) => pack.state)),
       id: order.id,
       number: order.number,
       country: order.country,
