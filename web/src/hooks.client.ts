@@ -1,6 +1,7 @@
 import type { HandleClientError } from "@sveltejs/kit";
 import * as Sentry from "@sentry/sveltekit";
 import { env } from "$env/dynamic/public";
+import { isShopHost, scrubReport } from "$lib/shared/merch/host";
 
 // Sentry browser-side init runs once per page load. Skipped silently if
 // PUBLIC_SENTRY_DSN is unset, so dev/test environments without a configured
@@ -20,7 +21,10 @@ import { env } from "$env/dynamic/public";
 // errors-only Sentry data has minimal privacy impact and the dashboard is
 // staff-only (tier-gated). Replay payloads only get sent when an error is
 // already firing.
-if (env.PUBLIC_SENTRY_DSN) {
+//
+// The shop's visitors are customers, not staff: nothing is recorded or sent from
+// their browser. In the merch workspace a replay shows no text at all.
+if (env.PUBLIC_SENTRY_DSN && !isShopHost(new URL(location.href), env.PUBLIC_MERCH_ORIGIN)) {
   Sentry.init({
     dsn: env.PUBLIC_SENTRY_DSN,
     tracesSampleRate: 0.1,
@@ -30,10 +34,12 @@ if (env.PUBLIC_SENTRY_DSN) {
       Sentry.replayIntegration({
         maskAllText: false,
         blockAllMedia: false,
+        mask: [".merch"],
       }),
     ],
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 1.0,
+    beforeSend: (report) => scrubReport(report, env.PUBLIC_MERCH_ORIGIN),
   });
 }
 
