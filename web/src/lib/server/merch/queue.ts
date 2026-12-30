@@ -29,8 +29,8 @@ export function enqueue(kind: JobKind, key: string, payload: object, delayMs = 0
   merchDb()
     .prepare(
       `INSERT INTO jobs (kind, key, payload, state, run_at, created_at) VALUES (?, ?, ?, 'queued', ?, ?)
-       ON CONFLICT (key) DO UPDATE SET state = 'queued', run_at = excluded.run_at, attempts = 0, last_error = NULL
-       WHERE jobs.state IN ('done','review')`
+       ON CONFLICT (key) DO UPDATE SET state = 'queued', run_at = excluded.run_at, attempts = 0, last_error = NULL,
+         payload = excluded.payload WHERE jobs.state IN ('done','review','queued')`
     )
     .run(kind, key, JSON.stringify(payload), now + delayMs, now);
 }

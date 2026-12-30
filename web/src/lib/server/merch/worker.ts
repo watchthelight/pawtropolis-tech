@@ -27,6 +27,7 @@ import {
 import { publishDue } from "./products";
 import { enqueue, finishJob, parkJob, retryJob, takeJob, type Job } from "./queue";
 import { purgeQuotes, type LineSnapshot } from "./quotes";
+import { getSettings } from "./settings";
 import { connectorFor } from "./suppliers";
 import {
   SupplierError,
@@ -75,7 +76,8 @@ function takeOver(pack: PackageRow, order: SupplierOrder): void {
 }
 
 async function submit(job: Job): Promise<void> {
-  const pack = getPackage((JSON.parse(job.payload) as { packageId: number }).packageId);
+  const payload = JSON.parse(job.payload) as { packageId: number; automatic?: boolean };
+  const pack = getPackage(payload.packageId);
   if (pack.state !== "ready" && pack.state !== "submitting") return finishJob(job.id);
   const { connector, context } = connection(pack);
   const attention = (reason: string) =>
@@ -86,8 +88,9 @@ async function submit(job: Job): Promise<void> {
   if (!canSubmit(pack) || !connector.submitOrder)
     return attention("This supplier takes no orders from the shop");
 
-  // "submitting" from an earlier run: the order may be there already. Ask before anything else.
-  if (pack.state === "submitting") {
+  // An earlier try may have reached the supplier. Ask before anything else, also when a person
+  // set the package back to "ready" in the meantime.
+  if (pack.state === "submitting" || (pack.submitted_at !== null && connector.getOrder)) {
     if (!connector.getOrder)
       return attention(
         "It is not clear whether the supplier got this order. Look there before you order again"
@@ -101,6 +104,11 @@ async function submit(job: Job): Promise<void> {
     } catch (err) {
       return again(job, err, attention);
     }
+  }
+  // The switch was turned off while this one waited. It stays ready for a press of the button.
+  if (payload.automatic && !getSettings().automaticOrders) {
+    merchDb().prepare("UPDATE packages SET state = 'ready' WHERE id = ?").run(pack.id);
+    return finishJob(job.id);
   }
   const problem = submissionProblem(pack.id);
   if (problem) return attention(problem);
@@ -124,14 +132,20 @@ async function submit(job: Job): Promise<void> {
         };
       }),
   };
-  merchDb().prepare("UPDATE packages SET state = 'submitting' WHERE id = ?").run(pack.id);
+  merchDb()
+    .prepare(
+      "UPDATE packages SET state = 'submitting', submitted_at = COALESCE(submitted_at, ?) WHERE id = ?"
+    )
+    .run(Date.now(), pack.id);
   try {
     takeOver(pack, await connector.submitOrder(context, request));
     finishJob(job.id);
   } catch (err) {
     // Refused for sure: the supplier has no order, so the package can wait in "ready" again.
     if (err instanceof SupplierError && (err.kind === "rate_limit" || err.kind === "auth")) {
-      merchDb().prepare("UPDATE packages SET state = 'ready' WHERE id = ?").run(pack.id);
+      merchDb()
+        .prepare("UPDATE packages SET state = 'ready', submitted_at = ? WHERE id = ?")
+        .run(pack.submitted_at, pack.id);
     }
     await again(job, err, attention);
   }
@@ -203,8 +217,14 @@ export async function refreshPackage(packageId: number, actor: string): Promise<
 
 /** Stops production. It gives the customer no money: that is a refund, a separate step. */
 export async function cancelPackage(packageId: number, actor: string): Promise<string> {
-  const pack = getPackage(packageId);
+  let pack = getPackage(packageId);
   const { connector, context } = connection(pack);
+  // Sent, but the answer was lost: the supplier may be making it.
+  if (!pack.supplier_order_id && pack.submitted_at !== null && connector.getOrder) {
+    const found = await connector.getOrder(context, pack.external_ref);
+    if (found) takeOver(pack, found);
+    pack = getPackage(packageId);
+  }
   if (pack.supplier_order_id && connector.cancelOrder) {
     const answer = await connector.cancelOrder(context, pack.external_ref);
     if (!answer.cancelled) throw new Error(`The supplier did not cancel: ${answer.note}`);
