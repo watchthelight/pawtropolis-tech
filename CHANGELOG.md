@@ -6,6 +6,15 @@ All changes to Pawtropolis Tech are tracked here.
 
 ## [Unreleased]
 
+### Added
+
+- A merch shop and its workspace, built and tested with sample data and switched off everywhere. The workspace at `/dashboard/merch` imports supplier files, prices products, sends orders and shows what each sale earned. The shop at its own host sells to guests, splits a cart by supplier and quotes shipping per country before the payment. No supplier and no payment service is connected. Without `MERCH_DB_PATH` neither part exists. See [`docs/merch/README.md`](docs/merch/README.md) (#00300).
+
+### Changed
+
+- The dashboard accepts uploads up to 12 MB (`BODY_SIZE_LIMIT`), for supplier files and product pictures. The adapter's own limit is 512 KB.
+- A web deploy also restarts the shop's process, if the host has one.
+
 ### Fixed
 
 - The ops health check resolves an open "DB Integrity Fail" alert once a later integrity check passes. Before, the alert stayed active until someone resolved it by hand: the one raised during the move to Node 24 on 2026-11-15 was still shown two weeks later.

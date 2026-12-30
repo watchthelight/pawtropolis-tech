@@ -78,6 +78,7 @@ What CI enforces is in [docs/operations/ci-policy.md](./docs/operations/ci-polic
 - `src/features/artPostCleanup.ts`: the art channel cleanup. In a channel that `/config art-cleanup` put on the list, a member's new post deletes their older posts there. `messageCreate` calls it without waiting. The header says what counts as a post.
 - `src/features/serviceKeys.ts`: the API keys the owner sets from Discord with `/service-keys` (Google Vision, SauceNAO, e621), each with a test call. They are stored through `envFile.ts`, so code that uses one reads `process.env` at the time of use, not the `env` object that is parsed once at start.
 - `web/`: the SvelteKit dashboard. It reads SQLite directly and calls the bot API through `web/src/lib/server/botApi.ts` when it needs the Discord client. The Quality tab reads the research job's score file through `web/src/lib/server/researchDb.ts`.
+- `web/src/routes/shop/` and `web/src/routes/dashboard/merch/`: the merch shop and its workspace, one build under two hosts. `web/src/hooks.ts` picks the shop by its host and `web/src/lib/server/merch/guard.ts` keeps the two apart. The code is in `web/src/lib/server/merch/` and `web/src/lib/shared/merch/`, the database is a file of its own (`MERCH_DB_PATH`) with its migrations in `migrations.ts`, and the bot never opens it. Everything the shop shows passes through `storefront.ts`, so costs and suppliers stay inside. Read `docs/merch/README.md` before changing money, orders or suppliers. Nothing in it is live.
 - `migrations/`: numbered TypeScript migrations. `scripts/`: operational scripts. `docs/`: handbooks, references, operations docs and release notes.
 
 ## Tests
@@ -87,6 +88,7 @@ What CI enforces is in [docs/operations/ci-policy.md](./docs/operations/ci-polic
 - `tests/setup.ts` gives every worker its own SQLite file under `tests/.tmp/`, seeded from `tests/fixtures/schema.sql`. Tests never touch `data/data.db`, also when they mock `src/lib/env.js`: `src/db/db.ts` then takes the path from `process.env.DB_PATH`.
 - Dashboard tests live under `tests/web/` and import from `web/src`, so `web/` must be installed and `npx svelte-kit sync` run there before the full suite.
 - `tests/docs/` holds parity tests: the handbook, command reference, permission matrix, env examples, dashboard config editor and the artist verification criteria are checked against the code. A new env variable has to be in `.env.example` (or `web/.env.example`). Markdown files must not contain raw Discord mentions such as `<@&id>`.
+- `web/e2e/` runs the merch demo in the installed Chrome: `npm run build`, then `npm run e2e`, both in `web/`. CI does not run it.
 - Mock every external service. Nothing in the suite talks to Discord, the Claude API or a lookup service, and nothing loads the embedding model: the research tests pass a stand-in for the library.
 - `.claude/worktrees/` is skipped by vitest, eslint and prettier: each worktree is a full copy of the repo.
 
