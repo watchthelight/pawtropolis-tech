@@ -180,7 +180,7 @@ export function plainText(text: string, max = 5000): string {
     .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
     .replace(/<\/(p|div|li|h\d)>|<br\s*\/?>/gi, "\n")
     .replace(/<[^>]*>/g, "")
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/[^\P{Cc}\t\n\r]/gu, "")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
