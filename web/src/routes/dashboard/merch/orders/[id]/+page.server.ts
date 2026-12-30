@@ -15,6 +15,7 @@ import {
 import {
   addressOf,
   addShipment,
+  fulfillmentState,
   getLines,
   getOrder,
   getPackage,
@@ -26,10 +27,12 @@ import {
   recordActualCosts,
   recordAdjustment,
   recordManualOrder,
+  recordReplacement,
   refundable,
   releaseHold,
   requestRefund,
   setPackageState,
+  stopText,
   submissionProblem,
   updateShipment,
   type PackageState,
@@ -77,6 +80,7 @@ export const load: PageServerLoad = ({ locals, params }) => {
       createdAt: order.created_at,
       paidAt: order.paid_at,
     },
+    fulfillment: fulfillmentState(getPackages(order.id).map((pack) => pack.state)),
     address: addressOf(order),
     link: orderLink(order.number),
     packages: getPackages(order.id).map((pack) => {
@@ -88,6 +92,7 @@ export const load: PageServerLoad = ({ locals, params }) => {
         next: nextStates(pack.state),
         automatic: canSubmit(pack),
         canAsk: connector.getOrder !== undefined,
+        stop: stopText(pack, connector.cancelOrder !== undefined),
         problem: pack.state === "ready" ? submissionProblem(pack.id) : null,
       };
     }),
@@ -187,6 +192,19 @@ export const actions: Actions = {
       text(form, "key", 64) || undefined
     );
     return "Costs saved. The estimate stays visible below.";
+  }),
+  replace: act((form, order, actor) => {
+    recordReplacement(
+      packageOf(form, order).id,
+      {
+        supplierOrderId: text(form, "supplierOrder", 100),
+        cost: optionalAmount(form, "cost", "Cost") ?? 0,
+        receiptRef: text(form, "receipt", 200),
+        reason: text(form, "reason", 300),
+      },
+      actor
+    );
+    return "The replacement is booked. Add its tracking when it is on the way.";
   }),
   adjust: act((form, order, actor) => {
     const kind = text(form, "kind");

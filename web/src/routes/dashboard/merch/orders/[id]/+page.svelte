@@ -10,13 +10,24 @@
 	let { data, form } = $props();
 	let order = $derived(data.order);
 	const BASE = '/dashboard/merch';
-	const HAS_SUPPLIER = ['submitted', 'in_production', 'partly_shipped', 'shipped', 'attention'];
+	const HAS_SUPPLIER = ['submitted', 'in_production', 'partly_shipped', 'shipped', 'delivered', 'attention'];
+	const SENT = ['partly_shipped', 'shipped', 'delivered', 'attention'];
+	/** What a supplier needs to make and send a package, and nothing about prices or the customer's mail. */
+	const slip = (pack: (typeof data.packages)[number]) =>
+		[
+			`Reference: ${pack.external_ref}`,
+			`Shipping: ${pack.method_label}`,
+			'',
+			...pack.lines.map((line) => `${line.quantity} x ${line.item.title}, ${line.item.color} ${line.item.size}\n    SKU ${line.item.sku}, item ${line.item.sourceProductId}, variant ${line.item.sourceVariantId}${line.item.designRef ? `, print file ${line.item.designRef} revision ${line.item.designRevision}` : ''}`),
+			'',
+			...[data.address.name, data.address.line1, data.address.line2, [data.address.city, data.address.region, data.address.postcode].filter(Boolean).join(' '), countryName(order.country), data.address.phone].filter(Boolean)
+		].join('\n');
 </script>
 
 <div class="stack">
 	<p><a href="{BASE}/orders">Orders</a></p>
 	<div class="row between">
-		<div class="row"><h1>{order.number}</h1><State state={order.paymentState} />{#if order.isTest}<span class="pill warn">Test order</span>{/if}</div>
+		<div class="row"><h1>{order.number}</h1><State state={order.paymentState} />{#if order.paidAt}<State state={data.fulfillment} />{/if}{#if order.isTest}<span class="pill warn">Test order</span>{/if}</div>
 		<a class="btn small" href={data.link} target="_blank" rel="noreferrer">What the customer sees</a>
 	</div>
 	<Notice {form} />
@@ -52,6 +63,8 @@
 							<form method="POST" action="?/approve" use:enhance><input type="hidden" name="package" value={pack.id} /><button class="btn primary">Send to {pack.supplier_name}</button></form>
 						{:else}
 							<p class="muted">Order these items at {pack.supplier_name} with the reference above, then enter the number you get.</p>
+							<pre class="slip" aria-label="Order for {pack.supplier_name}">{slip(pack)}</pre>
+							<div><button type="button" class="btn small" onclick={() => navigator.clipboard.writeText(slip(pack))}>Copy it</button></div>
 						{/if}
 					{/if}
 					{#if pack.state === 'attention' || (pack.state === 'ready' && !pack.automatic && !pack.problem)}
@@ -79,9 +92,19 @@
 							<form class="stack tight" method="POST" action="?/costs" use:enhance>
 								<input type="hidden" name="package" value={pack.id} /><input type="hidden" name="key" value={data.refundKey} />
 								<div class="cols">{#each data.invoiceKinds as kind (kind.key)}<label>{kind.label}, total<input name={kind.key} inputmode="decimal" /></label>{/each}<label>Currency<input name="currency" value="USD" maxlength="3" /></label></div>
-								<div class="cols"><label>Invoice number<input name="receipt" required /></label><label>Note<input name="reason" /></label></div>
+								<div class="cols"><label>Invoice number<input name="receipt" required /></label><label>Note, needed for a correction<input name="reason" /></label></div>
 								<p class="faint">Leave a field empty when the invoice says nothing about it.</p>
 								<div><button class="btn small">Save the costs</button></div>
+							</form>
+						</details>
+					{/if}
+					{#if pack.supplier_order_id && SENT.includes(pack.state)}
+						<details><summary>The supplier sends it again</summary>
+							<form class="stack tight" method="POST" action="?/replace" use:enhance>
+								<input type="hidden" name="package" value={pack.id} />
+								<div class="cols"><label>Number of the replacement<input name="supplierOrder" required /></label><label>What it costs us, USD<input name="cost" inputmode="decimal" placeholder="0.00" /></label><label>Receipt<input name="receipt" /></label><label>Why<input name="reason" required /></label></div>
+								<p class="faint">It adds a cost to this order and no sale. The customer pays nothing.</p>
+								<div><button class="btn small">Save the replacement</button></div>
 							</form>
 						</details>
 					{/if}
@@ -94,7 +117,7 @@
 									<label>Set the state by hand<select name="state">{#each pack.next.filter((s) => s !== 'cancelled') as state (state)}<option value={state}>{stateLabel(state)}</option>{/each}</select></label>
 									<label>Why<input name="reason" /></label><button class="btn small">Set</button>
 								</form>
-								{#if pack.next.includes('cancelled')}<form method="POST" action="?/cancel" use:enhance><input type="hidden" name="package" value={pack.id} /><button class="btn small danger">Cancel this package</button> <span class="faint">This does not send money back.</span></form>{/if}
+								{#if pack.next.includes('cancelled')}<form method="POST" action="?/cancel" use:enhance><input type="hidden" name="package" value={pack.id} /><button class="btn small danger">Cancel this package</button> <span class="faint">{pack.stop} This does not send money back.</span></form>{/if}
 							</div>
 						</details>
 					{/if}
@@ -120,7 +143,7 @@
 				{/if}
 				<details><summary>Book a supplier credit or another cost</summary>
 					<form class="stack tight" method="POST" action="?/adjust" use:enhance>
-						<div class="cols"><label>What<select name="kind"><option value="supplier_credit">Credit from the supplier</option><option value="other_cost">Other cost of this order</option></select></label><label>Amount, USD<input name="amount" inputmode="decimal" required /></label><label>Why<input name="reason" required /></label><label>Receipt<input name="receipt" /></label></div>
+						<div class="cols"><label>What<select name="kind"><option value="supplier_credit">Credit from the supplier</option><option value="other_cost">Other cost of this order</option></select></label><label>Amount, USD<input name="amount" inputmode="decimal" required /></label><label>Why<input name="reason" required /></label><label>Receipt<input name="receipt" required /></label></div>
 						<div><button class="btn small">Save</button></div>
 					</form>
 				</details>
@@ -160,6 +183,7 @@
 								<label>Tax, up to {amountText(data.refundable.tax)}<input name="tax" inputmode="decimal" /></label>
 								<label>Why<input name="reason" required /></label>
 								<label class="check"><input type="checkbox" name="sure" required /> Send it to the customer</label>
+								{#each data.packages as pack (pack.id)}<p class="faint">Package {pack.position}: {pack.stop}</p>{/each}
 								<p class="faint">Production and card fees do not come back by themselves.</p>
 								<div><button class="btn small danger">Refund</button></div>
 							</form>
