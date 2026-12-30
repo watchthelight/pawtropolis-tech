@@ -22,6 +22,7 @@ import {
   getProduct,
   getVariants,
   isSellable,
+  type ImageRow,
   type ProductRow,
   type VariantRow,
 } from "./products";
@@ -58,7 +59,7 @@ export function shopProducts(): ShopCard[] {
     if (variants.length === 0) return [];
     const open = variants.filter((variant) => isSellable(variant, settings));
     const prices = (open.length > 0 ? open : variants).map((variant) => variant.price!);
-    const [image] = getImages(product.id);
+    const [image] = publicImages(product.id);
     return {
       slug: product.slug,
       title: product.title,
@@ -103,7 +104,15 @@ export interface ShopProduct {
   makeDays: [number, number] | null;
 }
 
-function shopView(product: ProductRow, sellable: (variant: VariantRow) => boolean): ShopProduct {
+/** A picture added to a live product stays inside until it has a text and we may use it. */
+const publicImages = (productId: number) =>
+  getImages(productId).filter((image) => image.alt && image.rights_confirmed === 1);
+
+function shopView(
+  product: ProductRow,
+  images: ImageRow[],
+  sellable: (variant: VariantRow) => boolean
+): ShopProduct {
   const variants = getVariants(product.id).filter((variant) => variant.included);
   const profiles = [...new Set(variants.flatMap((variant) => variant.profile_id ?? []))];
   const make = profiles.length
@@ -123,7 +132,7 @@ function shopView(product: ProductRow, sellable: (variant: VariantRow) => boolea
     returnsNote: product.returns_note,
     sizeGuide: readSizeGuide(product.size_guide),
     sizeText: product.size_guide,
-    images: getImages(product.id).map(({ file, alt, color, width, height, is_sample }) => ({
+    images: images.map(({ file, alt, color, width, height, is_sample }) => ({
       file,
       alt,
       color,
@@ -147,7 +156,9 @@ export function shopProduct(slug: string): ShopProduct | null {
     .prepare("SELECT * FROM products WHERE slug = ? AND state = 'published'")
     .get(slug) as ProductRow | undefined;
   const settings = getSettings();
-  return row ? shopView(row, (variant) => isSellable(variant, settings)) : null;
+  return row
+    ? shopView(row, publicImages(row.id), (variant) => isSellable(variant, settings))
+    : null;
 }
 
 /** The same page for the operator, before anybody can buy. */
@@ -155,7 +166,9 @@ export function previewProduct(id: number): ShopProduct | null {
   const row = getProduct(id);
   const settings = getSettings();
   return row
-    ? shopView(row, (variant) => isSellable({ ...variant, product_state: "published" }, settings))
+    ? shopView(row, getImages(id), (variant) =>
+        isSellable({ ...variant, product_state: "published" }, settings)
+      )
     : null;
 }
 
