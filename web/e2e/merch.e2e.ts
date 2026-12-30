@@ -28,6 +28,22 @@ async function shot(page: Page, name: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
+/** Whatever goes wrong behind a page ends up in `faults`, and the last test reads them. */
+function watch(page: Page) {
+  page.on("pageerror", (error) => faults.push(`${page.url()}: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error") faults.push(`${page.url()}: ${message.text()}`);
+  });
+  page.on("response", (answer) => {
+    if (answer.status() >= 400) faults.push(`${answer.status()} ${answer.url()}`);
+  });
+  page.on("requestfailed", (request) => {
+    // A page that is left stops its own requests.
+    if (request.failure()?.errorText !== "net::ERR_ABORTED")
+      faults.push(`${request.failure()?.errorText} ${request.url()}`);
+  });
+}
+
 const says = (page: Page, text: string | RegExp) =>
   expect(page.getByText(text).first()).toBeVisible();
 
@@ -39,8 +55,8 @@ test.beforeAll(async ({ browser }) => {
   customer = await browser.newContext();
   desk = await staff.newPage();
   shop = await customer.newPage();
-  for (const page of [desk, shop])
-    page.on("pageerror", (error) => faults.push(`${page.url()}: ${error.message}`));
+  watch(desk);
+  watch(shop);
 });
 
 test("only the people on the list get in", async ({ browser }) => {
@@ -63,6 +79,7 @@ test("only the people on the list get in", async ({ browser }) => {
     expect(await visit([], MERCH + page)).toBe(302);
     expect(await visit([sessionCookie("100000000000000002", "mod")], MERCH + page)).toBe(403);
     expect(await visit([sessionCookie("100000000000000003", "owner")], MERCH + page)).toBe(403);
+    expect(await visit([sessionCookie("100000000000000004", "viewer")], MERCH + page)).toBe(403);
     expect(await visit([sessionCookie(OPERATOR, "viewer")], MERCH + page)).toBe(200);
   }
   expect(await visit([sessionCookie(OPERATOR, "owner")], `${DASHBOARD}/shop`)).toBe(404);
@@ -313,6 +330,7 @@ test("a dearer item, a late parcel and a refund", async () => {
   await desk.getByLabel(/^Tax, up to/).fill("1.00");
   await desk.locator('form[action="?/refund"]').getByLabel("Why").fill("Print is a little faded");
   await desk.getByLabel("Send it to the customer").check();
+  await expect(desk.getByText(/It cannot be stopped from here/).first()).toBeVisible();
   await desk.getByRole("button", { name: "Refund", exact: true }).click();
   await says(desk, "$11.80");
   await shot(desk, "order-refunded");
@@ -371,8 +389,12 @@ test("the checkout works with the keyboard alone", async ({ browser }) => {
   await context.close();
 });
 
-test("no rate means no sale, and the item is named", async ({ browser }) => {
-  const context = await browser.newContext();
+test("on a phone: no rate means no sale, and the item is named", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
   const page = await context.newPage();
   await page.goto(`${SHOP}/products/pawtropolis-tee`);
   await page.getByRole("radio").first().check({ force: true });
@@ -385,6 +407,19 @@ test("no rate means no sale, and the item is named", async ({ browser }) => {
   await page.getByLabel("City").fill("Hong Kong");
   await page.getByRole("button", { name: "See shipping and total" }).click();
   await expect(page.getByRole("alert")).toContainText("Pawtropolis Tee");
+  await page.goto(`${SHOP}/checkout?country=US`);
+  await page.getByLabel(/^E-mail/).fill("buyer@example.com");
+  await page.getByLabel("Full name").fill("Test Buyer");
+  await page.getByLabel("Street and number").fill("1 Example Road");
+  await page.getByLabel("City").fill("Atlanta");
+  await page.locator('select[name="region"]').selectOption("GA");
+  await page.getByLabel(/ZIP/).fill("30303");
+  await page.getByRole("button", { name: "See shipping and total" }).tap();
+  await page.waitForURL(/review/);
+  await page.getByRole("button", { name: /^Pay/ }).tap();
+  await page.getByRole("button", { name: "Pay with test money" }).tap();
+  await page.waitForURL(/\/order\//);
+  await says(page, "Thank you");
   await context.close();
 });
 
@@ -411,5 +446,9 @@ test("private pages say so, and no page threw", async () => {
   expect(order.headers()["referrer-policy"]).toBe("same-origin");
   expect(await order.text()).not.toMatch(/Example Street|buyer@example|unit_cost|supplier/i);
   expect((await customer.request.get(`${SHOP_DIRECT}/order/not-a-real-link`)).status()).toBe(404);
-  expect(faults).toEqual([]);
+  // The wrong postal code and the declined card were refused on purpose. Nothing else went wrong.
+  const asked = faults.filter((fault) => /^40[02] .*\/(checkout|pay)/.test(fault));
+  expect(asked.map((fault) => fault.slice(0, 3))).toEqual(["400", "402"]);
+  const rest = faults.filter((fault) => !asked.includes(fault) && !/status of 40[02] /.test(fault));
+  expect(rest).toEqual([]);
 });
