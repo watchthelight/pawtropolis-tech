@@ -82,7 +82,9 @@ export function saveSettings(change: Partial<MerchSettings>, actor: string): voi
     if (JSON.stringify(old) === JSON.stringify(value)) continue;
     write.run(key, JSON.stringify(value), Date.now(), actor);
     // Shop texts are long. The log says which page changed, not the whole text.
-    const detail = key === "policies" ? { key } : { key, from: old, to: value };
+    // Names and addresses stay out of it too.
+    const quiet = ["policies", "supportEmail", "sellerName"].includes(key);
+    const detail = quiet ? { key } : { key, from: old, to: value };
     audit(actor, "settings.change", "settings", key, detail);
   }
 }
