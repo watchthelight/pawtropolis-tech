@@ -20,7 +20,7 @@ Nothing here has been done. Each part needs the owner's yes. Merging the branch 
 3. Write `.env.merch` in the release folder, mode 600, with the shop's keys from the table in the [README](README.md#environment). No Discord key, no session secret.
 4. Put a password in front of the host in Cloudflare Access while it is a test.
 5. `pm2 startOrRestart ecosystem.config.cjs`, then `pm2 save`. The app `pawtropolis-merch` listens on `127.0.0.1:3005`.
-6. Nginx: copy `nginx/pawtropolis-merch-proxy.conf` to `/etc/nginx/snippets/` and `nginx/merch.pawtropolis.tech.conf` to the sites. `nginx -t`, then reload.
+6. Nginx: copy `nginx/pawtropolis-merch-proxy.conf` to `/etc/nginx/snippets/` and `nginx/merch.pawtropolis.tech.conf` to the sites. `nginx -t`, then reload. The shop writes its own access log, without the referrer: the referrer of a picture on an order page is the order link.
 7. The dashboard's Nginx site needs `client_max_body_size 12m` for supplier files and pictures.
 8. DNS: `merch` as a proxied record to the same target as the main site. Full TLS, HTTPS redirect on.
 9. Cloudflare: no cache rule may cover `merch.pawtropolis.tech` except `/_app/immutable/*` and `/media/*`.
@@ -53,7 +53,21 @@ After a restore, open the payment service and look for payments newer than the b
 2. Pay, decline, let a session run out, refund a part, send a message twice. Compare the fee in **Earnings** with Stripe.
 3. Live key and live webhook only in the live setup (#00371). The app refuses a key of the wrong mode.
 
-## 5. Go live
+## 5. Alerts
+
+The Merch page and the number on its first tab show them. Nothing sends them to Discord or by mail yet.
+
+| Alert                                                                        | Where it leads                  |
+| ---------------------------------------------------------------------------- | ------------------------------- |
+| Failed or incomplete sync, also an expired key, with the supplier's words    | The supplier                    |
+| Payment page that ended without an answer from the payment service           | Orders, not paid                |
+| Order on hold, package that needs attention, stopped job                     | The order, or Settings          |
+| Package that should have arrived                                             | Orders, late                    |
+| Bill missing two weeks after the order                                       | Orders, bill missing            |
+| Refund that is not confirmed                                                 | Orders, refund not confirmed    |
+| Price in the shop under the margin floor, supplier change, old exchange rate | Pricing, the supplier, Settings |
+
+## 6. Go live
 
 - [ ] A new, empty live database: `MERCH_DB_PATH=.../live.db`, `MERCH_MODE=live`. The test database cannot be reused
 - [ ] Sample suppliers are not there, sample drawings are replaced by photos

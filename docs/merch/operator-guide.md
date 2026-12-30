@@ -25,7 +25,7 @@ When a supplier raises a cost, it shows under **Suppliers**, at the supplier. Yo
 ## Send orders
 
 1. **Orders** shows **Ready to order** first.
-2. With a connected supplier: check the package and press **Send to**. With another one: place the order there with our reference, then enter its number.
+2. With a connected supplier: check the package and press **Send to**. With another one: **Copy it** gives the text for the supplier. Place the order there, then enter its number.
 3. Enter tracking when it comes. The customer sees it on the order page.
 4. Set a parcel to delayed, delivered, returned or lost when you hear so.
 
@@ -35,8 +35,8 @@ An order **on hold** was paid with something wrong, for example after it had end
 
 ## Money
 
-- When the supplier's bill comes, open the order and use **Enter what the supplier charged**. The estimate stays visible next to it.
-- Once a week: open **Earnings**, set Costs to **Estimated**, and enter the bills that are missing.
+- When the supplier's bill comes, open the order and use **Enter what the supplier charged**. The estimate stays visible next to it. Every bill needs an invoice number, and a correction needs a note.
+- Once a week: open **Orders, Bill missing**, and enter what is not there yet.
 - Compare "At the payment service" and the payouts with what the payment service shows.
 - Subscriptions and samples go under **Expenses**, not into an order.
 - **Save as CSV** gives one line per order, without names or addresses.
@@ -46,7 +46,7 @@ An order **on hold** was paid with something wrong, for example after it had end
 - **Send money back** pays the customer. It does not stop production and does not bring the supplier's money back.
 - Ask the supplier first whether it can still stop the order. Then use **Cancel this package**.
 - When the supplier credits you, book it under **Book a supplier credit or another cost**.
-- A replacement is a new order at the supplier. Add its tracking to the same package, and its cost to the same order.
+- A replacement goes under **The supplier sends it again**. It adds a cost to the order and no sale. Then add its tracking to the same package.
 - Send tax back with the items it was paid for.
 
 ## Add a country
@@ -61,10 +61,11 @@ A country without a checked rate is refused at the checkout. There is no fallbac
 
 ## When something breaks
 
-| What                              | Do                                                                         |
-| --------------------------------- | -------------------------------------------------------------------------- |
-| Wrong prices or a payment problem | **Settings**, turn **Customers can order** off. The shop stays readable    |
-| Orders go out wrong               | **Settings**, turn **Send paid orders to suppliers without asking me** off |
-| One supplier has an outage        | Pause its products. Orders already paid wait as ready                      |
-| A paid order cannot be made       | Write to the customer, then refund it in full                              |
-| The site is down                  | Payments still arrive. The payment service repeats its messages for days   |
+| What                              | Do                                                                                     |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| Wrong prices or a payment problem | **Settings**, turn **Customers can order** off. The shop stays readable                |
+| Orders go out wrong               | **Settings**, turn **Send paid orders to suppliers without asking me** off             |
+| One supplier has an outage        | Pause its products. Orders already paid wait as ready                                  |
+| A paid order cannot be made       | Write to the customer, then refund it in full                                          |
+| The database is damaged           | Restore last night's copy: [Backup, in the launch runbook](launch-runbook.md#3-backup) |
+| The site is down                  | Payments still arrive. The payment service repeats its messages for days               |
