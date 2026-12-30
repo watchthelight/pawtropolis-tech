@@ -22,20 +22,22 @@ export const load: PageServerLoad = ({ locals, params }) => {
   };
 };
 
+const changes = (count: number) => `${count} ${count === 1 ? "change" : "changes"}`;
+
 export const actions: Actions = {
   accept: async ({ locals, request }) => {
     const actor = requireMerch(locals).id;
     const form = await request.formData();
     return attempt(
       () =>
-        `${decideChanges(ids(form, "change"), "accepted", actor)} changes accepted. Your prices did not change.`
+        `${changes(decideChanges(ids(form, "change"), "accepted", actor))} accepted. Your prices did not change.`
     );
   },
   dismiss: async ({ locals, request }) => {
     const actor = requireMerch(locals).id;
     const form = await request.formData();
     return attempt(
-      () => `${decideChanges(ids(form, "change"), "dismissed", actor)} changes put aside`
+      () => `${changes(decideChanges(ids(form, "change"), "dismissed", actor))} put aside`
     );
   },
 };

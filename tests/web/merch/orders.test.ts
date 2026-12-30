@@ -40,6 +40,7 @@ import {
   type OrderRow,
 } from "$lib/server/merch/orders";
 import { simulatedEvent } from "$lib/server/merch/payments/simulator";
+import { openTasks } from "$lib/server/merch/overview";
 import type { PaymentEvent } from "$lib/server/merch/payments/types";
 import { openJobs, takeJob } from "$lib/server/merch/queue";
 import { buildQuote, saveQuote } from "$lib/server/merch/quotes";
@@ -574,5 +575,26 @@ describe("earnings", () => {
     expect(report(wholeTime, "UTC").products[0]!.label).toBe("Pawtropolis Hoodie");
     expect(() => sql("UPDATE ledger SET amount = 0")).toThrow(/never changed/);
     expect(() => sql("DELETE FROM ledger")).toThrow(/never deleted/);
+  });
+});
+
+describe("what waits for the operator", () => {
+  it("names a late package and a bill nobody entered", async () => {
+    const { order } = await buy({ "S-INK-M": 1 });
+    const old = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const set = (state: string) =>
+      merchDb()
+        .prepare(
+          "UPDATE packages SET state = ?, submitted_at = ?, delivery_to = ? WHERE order_id = ?"
+        )
+        .run(state, old, old, order.id);
+    const says = () =>
+      openTasks()
+        .map((task) => task.text)
+        .join("; ");
+    set("in_production");
+    expect(says()).toContain("1 package should have arrived and has no tracking");
+    set("shipped");
+    expect(says()).toContain("1 package was sent two weeks ago and its bill is not entered");
   });
 });

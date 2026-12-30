@@ -45,6 +45,26 @@ export function openTasks(): Task[] {
     "/dashboard/merch/orders?state=ready",
     "warn"
   );
+  const late = Date.now() - 24 * 60 * 60 * 1000;
+  add(
+    count(
+      `SELECT COUNT(*) FROM packages WHERE state IN ('submitting','submitted','in_production') AND delivery_to < ${late}`
+    ),
+    "package should have arrived and has no tracking",
+    "packages should have arrived and have no tracking",
+    "/dashboard/merch/orders?state=all",
+    "warn"
+  );
+  add(
+    count(
+      `SELECT COUNT(*) FROM packages p WHERE p.state IN ('shipped','delivered') AND p.submitted_at < ${late - 13 * 24 * 60 * 60 * 1000}
+       AND NOT EXISTS (SELECT 1 FROM ledger l WHERE l.package_id = p.id AND l.kind = 'production' AND l.basis = 'actual')`
+    ),
+    "package was sent two weeks ago and its bill is not entered",
+    "packages were sent two weeks ago and their bills are not entered",
+    "/dashboard/merch/earnings?status=estimated",
+    "warn"
+  );
   add(
     count("SELECT COUNT(*) FROM jobs WHERE state = 'review'"),
     "job stopped and waits for you",
