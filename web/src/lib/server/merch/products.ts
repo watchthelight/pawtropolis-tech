@@ -634,6 +634,9 @@ export function checklist(id: number): CheckPoint[] {
         .filter((issue) => keys.includes(issue.key))
         .map((issue) => `${row.variant.sku}: ${issue.text}`)
     );
+  // A size the supplier is out of goes live as "not available". It does not hold up the rest.
+  const out = blocked.filter((row) => row.issues.some((issue) => issue.key === "unavailable"));
+  const left = variants.length - out.length;
   const here = `/dashboard/merch/products/${id}`;
   const colors = [...new Set(variants.map((variant) => variant.color))];
   const bare = colors.filter(
@@ -657,10 +660,12 @@ export function checklist(id: number): CheckPoint[] {
     ),
     point(
       "variants",
-      variants.length > 0
-        ? of("removed", "unavailable", "supplier", "blank")
-        : ["No variant is included"],
-      `${variants.length} variants are available`,
+      variants.length === 0
+        ? ["No variant is included"]
+        : left === 0
+          ? of("removed", "unavailable", "supplier", "blank")
+          : of("removed", "supplier", "blank"),
+      `${left} ${left === 1 ? "variant is" : "variants are"} available${out.length > 0 ? `. Sold out: ${out.map((row) => row.variant.sku).join(", ")}` : ""}`,
       `${here}#variants`
     ),
     point("artwork", of("artwork"), "Artwork is approved for every variant", `${here}#variants`),
