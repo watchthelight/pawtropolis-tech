@@ -18,13 +18,32 @@
 	const text = (cents: number | null) => (cents === null ? '' : amountText(cents));
 	/* svelte-ignore state_referenced_locally: the parent makes a new calculator for each variant */
 	let f = $state({
-		country: '', price: text(start), margin: percentText(rules.marginTargetPpm, 1), quantity: 1, discount: '0.00',
+		country: '', price: text(start), quantity: 1, discount: '0.00',
 		production: text(row.cost), printing: '0.00', shippingPaid: '0.00', shippingCharged: '0.00', duties: '0.00', packaging: text(rules.packagingCost),
 		supplierTax: '0.00', tax: '0', taxMode: 'none' as Scenario['taxMode'], taxOnShipping: false,
 		fee: percentText(rules.feePpm, 2), feeFixed: text(rules.feeFixed), exchange: '0'
 	});
 
+	/** What was typed into the margin field. Empty again as soon as something else moves the result. */
+	let wanted = $state<string | null>(null);
+	const FAMILIAR = ['US', 'CA'];
+
+	/** The scenario on the left, sent to another country. */
+	function sentTo(lane: LaneCost): Scenario {
+		const more = scenario.quantity - 1;
+		return {
+			...scenario, shippingPaid: lane.cost + lane.costExtra * more, shippingCharged: lane.charge + lane.chargeExtra * more, duties: lane.duties,
+			taxPpm: lane.taxPpm, taxMode: lane.taxMode, taxOnShipping: lane.taxOnShipping,
+			feePpm: rules.feePpm + (lane.country === 'US' ? 0 : rules.feeForeignPpm) + part(f.exchange)
+		};
+	}
+	function follow(margin: string) {
+		wanted = margin;
+		const reached = complete ? lowestScenarioPrice(scenario, part(margin)) : null;
+		if (reached !== null) f.price = amountText(reached);
+	}
 	function fill() {
+		wanted = null;
 		const lane = lanes.find((entry) => entry.country === f.country);
 		const more = Math.max(0, f.quantity - 1);
 		f.shippingPaid = text(lane ? lane.cost + lane.costExtra * more : 0);
@@ -48,9 +67,10 @@
 	let result = $derived(sellAt(price, scenario));
 	let complete = $derived(result.missing.length === 0);
 	let even = $derived(complete ? lowestScenarioPrice(scenario, 0) : null);
-	let target = $derived(complete ? lowestScenarioPrice(scenario, part(f.margin)) : null);
+	let unreachable = $derived(wanted !== null && complete && lowestScenarioPrice(scenario, part(wanted)) === null);
+	let both = $derived(FAMILIAR.flatMap((code) => lanes.filter((lane) => lane.country === code)).map((lane) => ({ country: lane.country, ...sellAt(price, sentTo(lane)) })));
 	/* svelte-ignore state_referenced_locally: only the first value counts */
-	if (f.price === '' && target !== null) f.price = amountText(target);
+	if (f.price === '' && complete) f.price = text(lowestScenarioPrice(scenario, rules.marginTargetPpm));
 	let tone = $derived(result.margin === null || result.contribution < 0 ? 'bad' : result.margin < rules.marginFloorPpm ? 'warn' : 'good');
 </script>
 
@@ -62,11 +82,11 @@
 	</div>
 	{#if !complete}<p class="notice warn">Not known: {result.missing.join(', ')}. The real result is lower.</p>{/if}
 	<div class="pair">
-		<label>Price per item<input inputmode="decimal" bind:value={f.price} /></label>
-		<label>Margin you want, %<input inputmode="decimal" bind:value={f.margin} /></label>
+		<label>Price per item<input inputmode="decimal" bind:value={f.price} oninput={() => (wanted = null)} /></label>
+		<label>Margin, %<input inputmode="decimal" value={wanted ?? (result.margin === null ? '' : percentText(result.margin))} oninput={(event) => follow(event.currentTarget.value)} onblur={() => (wanted = null)} /></label>
 	</div>
 	<div class="row">
-		{#if target !== null}<button type="button" class="btn small" onclick={() => (f.price = amountText(target!))}>Try {formatMoney(target)}</button>{:else}<span class="warn">No price reaches this margin</span>{/if}
+		{#if unreachable}<span class="warn">No price reaches this margin</span>{/if}
 		<button type="button" class="btn small primary" disabled={price <= 0} onclick={() => onuse(price)}>Put {formatMoney(price)} in the table</button>
 	</div>
 	<div class="pair">
@@ -86,6 +106,16 @@
 		<thead><tr><th>Orders like this</th><th class="r">You keep</th></tr></thead>
 		<tbody>{#each [1, 10, 50, 100] as count (count)}<tr><td>{count}</td><td class="r num">{formatMoney(result.contribution * count)}</td></tr>{/each}</tbody>
 	</table>
+	{#if both.length > 0}
+		<table>
+			<thead><tr><th>Sent to</th>{#each both as side (side.country)}<th class="r">{countryName(side.country)}</th>{/each}</tr></thead>
+			<tbody>
+				<tr><td>Customer pays</td>{#each both as side (side.country)}<td class="r num">{formatMoney(side.charged)}</td>{/each}</tr>
+				<tr><td>You keep</td>{#each both as side (side.country)}<td class="r num" class:bad={side.contribution < 0}>{formatMoney(side.contribution)}</td>{/each}</tr>
+				<tr><td>Margin</td>{#each both as side (side.country)}<td class="r num">{side.margin === null ? 'N/A' : `${percentText(side.margin)}%`}</td>{/each}</tr>
+			</tbody>
+		</table>
+	{/if}
 	<details>
 		<summary>Change the costs</summary>
 		<div class="pair">
