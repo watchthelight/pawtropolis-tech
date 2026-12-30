@@ -1,0 +1,8 @@
+supplier,store_id,product_id,variant_id,sku,title,color,size,cost,currency,retail_price,availability,design_ref,image_url,shipping_profile
+Demo North,north-01,hoodie-01,001,N-PINE-S,Pawtropolis Hoodie,Pine,S,18.00,USD,40.00,available,DEMO-PAW-1,,north-apparel
+Demo North,north-01,hoodie-01,002,N-PINE-M,Pawtropolis Hoodie,Pine,M,18.00,USD,40.00,available,DEMO-PAW-1,,north-apparel
+Demo North,north-01,hoodie-01,003,N-PINE-XL,Pawtropolis Hoodie,Pine,XL,21.00,USD,44.00,available,DEMO-PAW-1,,north-apparel
+Demo North,north-01,hoodie-01,004,N-INK-S,Pawtropolis Hoodie,Ink,S,18.00,USD,40.00,unavailable,DEMO-PAW-1,,north-apparel
+Demo North,north-01,hoodie-01,005,N-INK-M,Pawtropolis Hoodie,Ink,M,18.00,USD,40.00,available,DEMO-PAW-1,,north-apparel
+Demo North,north-01,hoodie-01,006,N-INK-XL,Pawtropolis Hoodie,Ink,XL,21.00,USD,44.00,available,,,north-apparel
+Demo South,south-01,shirt-01,001,S-INK-M,Pawtropolis Tee,Ink,M,14.00,USD,30.00,available,DEMO-PAW-2,,south-apparel
