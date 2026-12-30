@@ -139,6 +139,10 @@ jobs:
               echo "$install_key" > node_modules/.install-key
             fi
             pm2 restart pawtropolis-web > /dev/null
+            # The shop runs the same build. It only exists on the host once it was opened.
+            if pm2 describe pawtropolis-merch > /dev/null 2>&1; then
+              pm2 restart pawtropolis-merch > /dev/null
+            fi
             rm -f ../web-deploy.tar.gz
             pm2 list | grep pawtropolis-web
           }
