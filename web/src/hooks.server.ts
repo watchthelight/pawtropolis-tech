@@ -5,6 +5,7 @@ import { env } from "$env/dynamic/public";
 import { getSession } from "$lib/server/session";
 import { getPreferences } from "$lib/server/preferences";
 import { building } from "$app/environment";
+import { stripeConfig } from "$lib/server/merch/config";
 import { guardMerch, merchHeaders } from "$lib/server/merch/guard";
 import { startWorker } from "$lib/server/merch/worker";
 import { isShopHost, scrubReport } from "$lib/shared/merch/host";
@@ -27,7 +28,16 @@ if (env.PUBLIC_SENTRY_DSN) {
 }
 
 // The shop's jobs. Does nothing on a host without MERCH_DB_PATH.
-if (!building) startWorker();
+if (!building) {
+  try {
+    stripeConfig();
+  } catch (err) {
+    // The shop's own process does not start with a wrong key. The dashboard goes on without payments.
+    if (process.env.ORIGIN && process.env.ORIGIN === process.env.PUBLIC_MERCH_ORIGIN) throw err;
+    console.error("[merch]", err instanceof Error ? err.message : err);
+  }
+  startWorker();
+}
 
 /** The shop has its own look and no accounts. The dashboard's session is not even read. */
 const shopHandle = async ({ event, resolve }: Parameters<Handle>[0]) => {
