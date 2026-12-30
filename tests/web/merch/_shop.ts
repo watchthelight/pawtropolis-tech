@@ -74,7 +74,7 @@ export function importText(
   });
 }
 
-export function sourceId(title: string): number {
+function sourceId(title: string): number {
   return merchDb()
     .prepare("SELECT id FROM source_products WHERE title = ?")
     .pluck()
