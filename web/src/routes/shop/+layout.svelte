@@ -10,6 +10,7 @@
 
 <svelte:head>
 	<title>{$page.data.title ? `${$page.data.title} | Pawtropolis Merch` : 'Pawtropolis Merch'}</title>
+	{#if PAGES.some(([href]) => href === $page.url.pathname)}<link rel="canonical" href="{data.origin}{$page.url.pathname}" />{/if}
 	<meta property="og:site_name" content="Pawtropolis Merch" />
 </svelte:head>
 

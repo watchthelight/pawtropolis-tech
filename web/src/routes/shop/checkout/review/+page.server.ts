@@ -75,6 +75,7 @@ export const load: PageServerLoad = ({ cookies, url }) => {
     tax: body.tax,
     taxMode: body.taxMode,
     total: body.total,
+    offer: quote.id,
     validUntil: quote.expiresAt,
     open: checkoutBlockers().length === 0,
   };
@@ -101,6 +102,9 @@ export const actions: Actions = {
     limitRate(event, "pay", 10);
     const { cookies } = event;
     let quote = getQuote(cookies.get(QUOTE_COOKIE));
+    // Another tab made a new offer. Show it before anybody pays it.
+    if (quote && (await event.request.formData()).get("offer") !== quote.id)
+      redirect(303, "/checkout/review?changed=1");
     let placed;
     try {
       if (quote && endedUnpaid(quote)) {

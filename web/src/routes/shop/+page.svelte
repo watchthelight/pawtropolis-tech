@@ -3,6 +3,7 @@
 	import { formatMoney } from '$lib/shared/merch/money';
 	let { data } = $props();
 	let collections = $derived([...new Set(data.products.map((product) => product.collection))]);
+	let cover = $derived(data.products.find((product) => product.image)?.image);
 	const price = (from: number, to: number) => (from === to ? formatMoney(from) : `From ${formatMoney(from)}`);
 </script>
 
@@ -10,6 +11,7 @@
 	<meta name="description" content="Hoodies, shirts and more with Pawtropolis art, made after you order." />
 	<link rel="canonical" href="{data.origin}/" />
 	<meta property="og:title" content="Pawtropolis Merch" />
+	{#if cover}<meta property="og:image" content="{data.origin}/media/{cover.file}" />{/if}
 </svelte:head>
 
 <div class="stack page">

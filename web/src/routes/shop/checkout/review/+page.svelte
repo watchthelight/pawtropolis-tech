@@ -8,6 +8,7 @@
 	let paying = $state(false);
 	const line = (id: number) => data.lines.find((entry) => entry.variantId === id)!;
 	let importCharges = $derived(data.packages.some((pack) => pack.options.find((option) => option.method === pack.chosen)?.duties === 'recipient'));
+	let prepaid = $derived(data.packages.length > 0 && data.packages.every((pack) => pack.options.find((option) => option.method === pack.chosen)?.duties === 'prepaid'));
 </script>
 
 <div class="stack">
@@ -43,8 +44,9 @@
 				</dl>
 				{#if data.taxMode === 'included'}<p class="muted">{formatMoney(data.tax)} of it is tax.</p>{/if}
 				<p class="muted">In US dollars. Your bank sets the exchange rate for another currency.</p>
-				{#if importCharges}<p class="note">{countryName(data.address.country)} may ask you for import charges on delivery. They are not part of this total, and we do not get them.</p>{/if}
-				<form method="POST" action="?/pay" onsubmit={(event) => { if (paying) event.preventDefault(); paying = true; }}><button class="button main wide" disabled={!data.open} aria-disabled={paying}>{paying ? 'One moment' : `Pay ${formatMoney(data.total)}`}</button></form>
+				{#if importCharges}<p class="note">{countryName(data.address.country)} may ask you for import charges on delivery. They are not part of this total, and we do not get them.</p>
+				{:else if prepaid}<p class="muted">Import charges are paid already. Nothing is due on delivery.</p>{/if}
+				<form method="POST" action="?/pay" onsubmit={(event) => { if (paying) event.preventDefault(); paying = true; }}><input type="hidden" name="offer" value={data.offer} /><button class="button main wide" disabled={!data.open} aria-disabled={paying}>{paying ? 'One moment' : `Pay ${formatMoney(data.total)}`}</button></form>
 				<p class="muted">By paying you accept the <a href="/terms">terms</a>. <a href="/returns">Returns</a></p>
 			</section>
 		</aside>
