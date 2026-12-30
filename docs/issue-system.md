@@ -49,6 +49,15 @@ Every GH Issue title is prefixed with `[NNNNN]` for cross-reference. Example: `[
 
 The engine renders the file body to the issue body verbatim (after mechanical humanize: dashes scrubbed, blank lines collapsed). No additional formatting. The issue body always reflects the file as of last push.
 
+## On GitHub only
+
+The files do not hold these. Set them by hand when an issue is opened. The sync engine leaves them alone.
+
+- **Milestones** are the path. Each one has a goal, what is true now and when it is done. `Merch 01` to `Merch 12` go in order.
+- **Sub-issues** are the steps of a task, one for each point under "Done when". Their titles start with `[NNNNN.K]`. The engine only reads `[NNNNN]`, so it does not touch them.
+- **Fields**: assignee, one type, Priority, Start date, Target date, Effort, the project "Pawtropolis Merch", a parent or a blocker, and a pull request under Development.
+- A pull request names what it finishes with `Closes #N`, one per issue. Merging it closes them, so the same branch moves the files to `done/`.
+
 ## Label taxonomy
 
 Sixteen labels total: 8 type + 5 priority + 3 status. Every issue gets one type label and one priority label. Status is added only when relevant.
