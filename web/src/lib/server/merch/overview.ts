@@ -5,9 +5,10 @@
  */
 // SPDX-License-Identifier: LicenseRef-ANW-1.0
 
+import { listSuppliers } from "./catalog";
 import { merchDb } from "./db";
 import { listRates, rateIsOld } from "./fx";
-import { checkoutBlockers } from "./orders";
+import { checkoutBlockers, LATE, UNBILLED } from "./orders";
 import { listProducts } from "./products";
 
 export interface Task {
@@ -45,25 +46,28 @@ export function openTasks(): Task[] {
     "/dashboard/merch/orders?state=ready",
     "warn"
   );
-  const late = Date.now() - 24 * 60 * 60 * 1000;
   add(
-    count(
-      `SELECT COUNT(*) FROM packages WHERE state IN ('submitting','submitted','in_production') AND delivery_to < ${late}`
-    ),
-    "package should have arrived and has no tracking",
-    "packages should have arrived and have no tracking",
-    "/dashboard/merch/orders?state=all",
+    count(`SELECT COUNT(*) FROM packages p WHERE ${LATE()}`),
+    "package should have arrived by now",
+    "packages should have arrived by now",
+    "/dashboard/merch/orders?state=late",
+    "warn"
+  );
+  add(
+    count(`SELECT COUNT(*) FROM packages p WHERE ${UNBILLED()}`),
+    "package was ordered two weeks ago and its bill is not entered",
+    "packages were ordered two weeks ago and their bills are not entered",
+    "/dashboard/merch/orders?state=unbilled",
     "warn"
   );
   add(
     count(
-      `SELECT COUNT(*) FROM packages p WHERE p.state IN ('shipped','delivered') AND p.submitted_at < ${late - 13 * 24 * 60 * 60 * 1000}
-       AND NOT EXISTS (SELECT 1 FROM ledger l WHERE l.package_id = p.id AND l.kind = 'production' AND l.basis = 'actual')`
+      `SELECT COUNT(*) FROM payment_sessions WHERE state = 'open' AND expires_at < ${Date.now() - 60 * 60 * 1000}`
     ),
-    "package was sent two weeks ago and its bill is not entered",
-    "packages were sent two weeks ago and their bills are not entered",
-    "/dashboard/merch/earnings?status=estimated",
-    "warn"
+    "payment page ended and the payment service does not say how",
+    "payment pages ended and the payment service does not say how",
+    "/dashboard/merch/orders?state=unpaid",
+    "danger"
   );
   add(
     count("SELECT COUNT(*) FROM jobs WHERE state = 'review'"),
@@ -76,26 +80,34 @@ export function openTasks(): Task[] {
     count("SELECT COUNT(*) FROM refunds WHERE state = 'requested'"),
     "refund is not confirmed yet",
     "refunds are not confirmed yet",
-    "/dashboard/merch/orders?state=all",
+    "/dashboard/merch/orders?state=refund_open",
     "warn"
   );
-  add(
-    count("SELECT COUNT(*) FROM suppliers WHERE last_error IS NOT NULL AND state = 'connected'"),
-    "supplier had a failed sync",
-    "suppliers had a failed sync",
-    "/dashboard/merch/suppliers",
-    "warn"
-  );
+  const suppliers = listSuppliers();
+  for (const supplier of suppliers)
+    if (supplier.last_error !== null && supplier.state === "connected")
+      tasks.push({
+        text: `${supplier.name}: ${supplier.last_error}`,
+        href: `/dashboard/merch/suppliers/${supplier.id}`,
+        tone: "warn",
+      });
   add(
     count(
       "SELECT COUNT(*) FROM source_changes c JOIN variants v ON v.source_variant_id = c.source_variant_id WHERE c.state = 'open'"
     ),
     "supplier change to look at",
     "supplier changes to look at",
-    "/dashboard/merch/suppliers#changes",
+    `/dashboard/merch/suppliers/${suppliers.find((supplier) => supplier.open_changes > 0)?.id ?? ""}#changes`,
     "warn"
   );
   const products = listProducts();
+  add(
+    products.reduce((sum, p) => sum + (p.state === "published" ? p.underFloor : 0), 0),
+    "price in the shop is under the margin floor",
+    "prices in the shop are under the margin floor",
+    "/dashboard/merch/pricing",
+    "warn"
+  );
   add(
     products.filter((p) => p.state === "published" && p.blocked > 0).length,
     "published product has a variant that cannot be sold",
