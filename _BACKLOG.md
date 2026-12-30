@@ -33,76 +33,13 @@ See [`docs/issue-system.md`](./docs/issue-system.md) for the file format, label 
 
 ## Backlog
 
-### Critical
-
-- [ ] [Access list for the merch workspace](todo/00304.md) `Critical`
-- [ ] [Payment messages count once](todo/00342.md) `Critical`
-- [ ] [Switches that stop checkout and automatic orders](todo/00345.md) `Critical`
-- [ ] [Job queue that never orders twice](todo/00347.md) `Critical`
-- [ ] [Ledger with entries that are never rewritten](todo/00352.md) `Critical`
-
 ### High
 
-- [ ] [Merch database in its own file with versioned migrations](todo/00301.md) `High`
-- [ ] [Backup and restore of the merch database](todo/00302.md) `High`
-- [ ] [Serve the shop on its own host, and nothing else there](todo/00303.md) `High`
-- [ ] [Audit log for merch changes](todo/00305.md) `High`
-- [ ] [Money in whole cents, rates in exact decimals](todo/00306.md) `High`
-- [ ] [Supplier contract that every connector follows](todo/00307.md) `High`
-- [ ] [Two fictional suppliers for development](todo/00308.md) `High`
-- [ ] [Read a supplier's CSV file](todo/00309.md) `High`
-- [ ] [Importing again changes nothing twice](todo/00310.md) `High`
-- [ ] [Show what changed at the supplier](todo/00311.md) `High`
-- [ ] [Suppliers page: connect, test, browse, sync, disconnect](todo/00312.md) `High`
-- [ ] [Fetch supplier pictures safely](todo/00314.md) `High`
-- [ ] [Add from supplier](todo/00316.md) `High`
-- [ ] [Product editor](todo/00317.md) `High`
-- [ ] [Pictures: upload, order, color, alt text, rights](todo/00318.md) `High`
-- [ ] [Artwork approval](todo/00319.md) `High`
-- [ ] [Publish checklist](todo/00320.md) `High`
-- [ ] [Profit calculator](todo/00322.md) `High`
-- [ ] [Lowest price for a target margin](todo/00323.md) `High`
-- [ ] [Pricing table with a calculator per row](todo/00324.md) `High`
-- [ ] [Change many prices at once](todo/00325.md) `High`
-- [ ] [Margin floor](todo/00327.md) `High`
-- [ ] [Shipping table by supplier, profile and country](todo/00328.md) `High`
-- [ ] [Countries we sell to, with a review each](todo/00329.md) `High`
-- [ ] [Split a cart into packages](todo/00330.md) `High`
-- [ ] [Quotes that are stored and run out](todo/00331.md) `High`
-- [ ] [Addresses for every country](todo/00332.md) `High`
-- [ ] [Import terms before payment](todo/00333.md) `High`
-- [ ] [Look of the shop](todo/00334.md) `High`
-- [ ] [Front page and collections](todo/00335.md) `High`
-- [ ] [Product page](todo/00336.md) `High`
-- [ ] [Cart that survives and stays true](todo/00337.md) `High`
-- [ ] [Checkout as a guest](todo/00339.md) `High`
-- [ ] [Payment simulator for development](todo/00340.md) `High`
-- [ ] [Order page for the customer](todo/00343.md) `High`
-- [ ] [Orders list and order page](todo/00346.md) `High`
-- [ ] [Orders by hand](todo/00348.md) `High`
-- [ ] [Shipments and tracking](todo/00349.md) `High`
-- [ ] [Refund and supplier cancellation are two things](todo/00350.md) `High`
-- [ ] [Earnings page](todo/00353.md) `High`
-- [ ] [Reconciliation](todo/00354.md) `High`
-- [ ] [CSV exports](todo/00356.md) `High`
-- [ ] [Browser test of the whole demo](todo/00357.md) `High`
-- [ ] [All repo gates on the branch](todo/00358.md) `High`
-- [ ] [Operator guide](todo/00359.md) `High`
-- [ ] [Launch runbook with the way back](todo/00360.md) `High`
 - [ ] [Pull request for review](todo/00361.md) `High`
 
 ### Medium
 
 - [ ] [Deferred from v26: major upgrades and audit findings for the next release](todo/00286.md) `Medium`
-- [ ] [Compare suppliers for the same item](todo/00313.md) `Medium`
-- [ ] [Written comparison of Printful and Printify](todo/00315.md) `Medium`
-- [ ] [Preview as a customer](todo/00321.md) `Medium`
-- [ ] [Exchange rates with source and date](todo/00326.md) `Medium`
-- [ ] [Shipping, returns, privacy, terms and contact pages](todo/00338.md) `Medium`
-- [ ] [Mail for receipts and shipping](todo/00344.md) `Medium`
-- [ ] [Returns, reships and lost parcels](todo/00351.md) `Medium`
-- [ ] [Running costs](todo/00355.md) `Medium`
-- [ ] [Alerts for what goes wrong](todo/00362.md) `Medium`
 
 ### Low
 
