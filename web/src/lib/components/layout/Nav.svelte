@@ -6,14 +6,15 @@
 		House, ClipboardCheck, BarChart3, Activity,
 		Grid3x3, Palette, Settings, ScrollText, Server,
 		MessageCircleQuestion, Mail, Sparkles, BookOpen,
-		Moon, Sun, SlidersHorizontal
+		Moon, Sun, SlidersHorizontal, ShoppingBag
 	} from 'lucide-svelte';
 
-	let { user, collapsed = false, mobileOnly = false, isArtist = false, counts = {}, onOpenAppearance }: {
+	let { user, collapsed = false, mobileOnly = false, isArtist = false, canMerch = false, counts = {}, onOpenAppearance }: {
 		user: { username: string; globalName: string | null; avatarUrl: string; tier: string };
 		collapsed?: boolean;
 		mobileOnly?: boolean;
 		isArtist?: boolean;
+		canMerch?: boolean;
 		counts?: Record<string, number>;
 		onOpenAppearance?: () => void;
 	} = $props();
@@ -34,7 +35,7 @@
 	const ICON_MAP: Record<string, typeof House> = {
 		Home: House, Reviews: ClipboardCheck, Stats: BarChart3, Modmail: Mail, Pulse: Activity,
 		Heatmap: Grid3x3, Art: Palette, QOTD: MessageCircleQuestion,
-		Quality: Sparkles, Config: Settings, Audit: ScrollText, System: Server, Handbook: BookOpen
+		Quality: Sparkles, Config: Settings, Audit: ScrollText, System: Server, Handbook: BookOpen, Merch: ShoppingBag
 	};
 
 	const GROUP_LABELS: Record<string, string> = {
@@ -51,6 +52,7 @@
 		{ label: 'Heatmap',  href: '/dashboard/heatmap',  minTier: 'sm',    group: 'ops',   key: 'heatmap' },
 		{ label: 'Art',      href: '/dashboard/art',      minTier: 'sm',    group: 'ops',   key: 'art' },
 		{ label: 'QOTD',     href: '/dashboard/qotd',     minTier: 'gk',    group: 'ops',   key: 'qotd' },
+		{ label: 'Merch',    href: '/dashboard/merch',    minTier: 'list',  group: 'admin', key: 'merch' },
 		{ label: 'Config',   href: '/dashboard/config',   minTier: 'admin', group: 'admin', key: 'config' },
 		{ label: 'Audit',    href: '/dashboard/audit',    minTier: 'admin', group: 'admin', key: 'audit' },
 		{ label: 'System',   href: '/dashboard/system',   minTier: 'owner', group: 'admin', key: 'system' },
@@ -58,10 +60,11 @@
 		{ label: 'Handbook', href: '/handbook',           minTier: 'none',  group: 'docs',  key: 'handbook' },
 	] as const;
 
-	const MOBILE_HREFS = new Set(['/dashboard', '/dashboard/reviews', '/dashboard/art']);
+	const MOBILE_HREFS = new Set(['/dashboard', '/dashboard/reviews', '/dashboard/art', '/dashboard/merch']);
 	let visibleItems = $derived(
 		NAV_ITEMS.filter(item =>
-			(hasMinTier(user.tier, item.minTier) || (item.href === '/dashboard/art' && isArtist)) &&
+			// Merch has a list of accounts of its own. No tier opens it.
+			(item.minTier === 'list' ? canMerch : hasMinTier(user.tier, item.minTier) || (item.href === '/dashboard/art' && isArtist)) &&
 			(!mobileOnly || MOBILE_HREFS.has(item.href))
 		)
 	);

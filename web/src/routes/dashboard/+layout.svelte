@@ -20,6 +20,7 @@
 	let { data, children } = $props();
 	let user = $derived(data.user);
 	let isArtist = $derived(data.isArtist ?? false);
+	let canMerch = $derived(data.canMerch ?? false);
 
 	// Tier change toast
 	const TIER_LABELS: Record<string, string> = {
@@ -57,7 +58,9 @@
 		$page.url.pathname === '/dashboard/art' ||
 		$page.url.pathname.startsWith('/dashboard/art/')
 	);
-	let showMobileGate = $derived(isMobile && !isReviewsRoute && !isHomeRoute && !(isArtRoute && isArtist));
+	// Orders have to be handled from a phone too.
+	let isMerchRoute = $derived($page.url.pathname === '/dashboard/merch' || $page.url.pathname.startsWith('/dashboard/merch/'));
+	let showMobileGate = $derived(isMobile && !isReviewsRoute && !isHomeRoute && !isMerchRoute && !(isArtRoute && isArtist));
 
 	afterNavigate(() => { drawerOpen = false; });
 
@@ -241,7 +244,7 @@
 		class:sidebar-mobile={isMobile}
 		class:sidebar-mobile-open={isMobile && drawerOpen}
 	>
-		<Nav {user} {isArtist} collapsed={!isMobile && sidebarCollapsed} mobileOnly={isMobile} onOpenAppearance={() => (appearancePanelOpen = true)} />
+		<Nav {user} {isArtist} {canMerch} collapsed={!isMobile && sidebarCollapsed} mobileOnly={isMobile} onOpenAppearance={() => (appearancePanelOpen = true)} />
 	</aside>
 
 	{#if isMobile && drawerOpen}
@@ -263,7 +266,7 @@
 
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<main
-		class="flex-1 p-6 max-md:px-3 max-md:pb-3 max-md:pt-[calc(var(--mobile-header-h)+0.5rem)]"
+		class="min-w-0 flex-1 p-6 max-md:px-3 max-md:pb-3 max-md:pt-[calc(var(--mobile-header-h)+0.5rem)]"
 		ontouchstart={isMobile ? onTouchStart : undefined}
 		ontouchend={isMobile ? onTouchEnd : undefined}
 	>

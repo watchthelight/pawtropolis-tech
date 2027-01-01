@@ -1,0 +1,344 @@
+/*
+ * The merch workspace. Everything is scoped to .merch and built on the
+ * dashboard's own tokens, so each theme of the dashboard fits.
+ */
+.merch {
+  max-width: 84rem;
+}
+.merch h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+.merch h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+.merch a:not(.btn):not(.tab) {
+  color: var(--sage-bright);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.merch a:not(.btn):not(.tab):hover {
+  text-decoration-color: currentColor;
+}
+.merch .stack {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+.merch .tight {
+  gap: 0.5rem;
+}
+.merch .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.merch .between {
+  justify-content: space-between;
+}
+.merch .end {
+  align-items: flex-end;
+}
+.merch .cols {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.merch .split {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .merch .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.merch .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-card);
+  min-width: 0;
+}
+.merch .muted {
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+.merch .faint {
+  color: var(--ink-3);
+  font-size: 0.78rem;
+}
+.merch .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.merch .good {
+  color: var(--good);
+}
+.merch .warn {
+  color: var(--warn);
+}
+.merch .bad {
+  color: var(--danger);
+}
+.merch .big {
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.merch .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--motion-hover);
+}
+.merch .btn:hover:not(:disabled) {
+  border-color: var(--sage);
+}
+.merch .btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.merch .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.merch .btn.primary {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: var(--on-sage);
+  font-weight: 600;
+}
+.merch .btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: transparent;
+}
+.merch .btn.small {
+  min-height: 1.85rem;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.78rem;
+}
+
+.merch label,
+.merch .label {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  min-width: 0;
+}
+.merch label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+.merch input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.merch select,
+.merch textarea {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--void);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+}
+.merch input.short {
+  max-width: 7rem;
+}
+.merch textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+.merch input[type="checkbox"],
+.merch input[type="radio"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--sage);
+  flex-shrink: 0;
+}
+.merch fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.merch legend {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  padding: 0;
+  margin-bottom: 0.35rem;
+}
+
+.merch .scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.merch table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+.merch th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+  padding: 0.4rem 0.6rem;
+  white-space: nowrap;
+}
+.merch td {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 0.5rem 0.6rem;
+  vertical-align: middle;
+}
+.merch tbody tr:last-child td {
+  border-bottom: 0;
+}
+.merch th.r,
+.merch td.r {
+  text-align: right;
+}
+.merch tr.picked td {
+  background: var(--sage-fill);
+}
+.merch input[type="file"] {
+  color: var(--text-muted, inherit);
+  font-size: 0.875rem;
+  max-width: 100%;
+}
+.merch input[type="file"]::file-selector-button {
+  min-height: 2.25rem;
+  margin-right: 0.75rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.merch .thumb {
+  max-width: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+  display: block;
+}
+
+.merch .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  line-height: 1.6;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.merch .pill.good {
+  color: var(--good);
+}
+.merch .pill.warn {
+  color: var(--warn);
+}
+.merch .pill.bad {
+  color: var(--danger);
+}
+.merch .pill.info {
+  color: var(--info);
+}
+
+.merch .notice {
+  border: 1px solid var(--line-strong);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.86rem;
+}
+.merch .notice.good {
+  border-left-color: var(--good);
+  color: var(--ink);
+}
+.merch .notice.bad {
+  border-left-color: var(--danger);
+  color: var(--ink);
+}
+.merch .notice.warn {
+  border-left-color: var(--warn);
+  color: var(--ink);
+}
+
+.merch dl.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.3rem 1rem;
+  margin: 0;
+  font-size: 0.84rem;
+}
+.merch dl.facts dt {
+  color: var(--ink-2);
+}
+.merch dl.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.merch details > summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+.merch details[open] > summary {
+  margin-bottom: 0.75rem;
+}
+.merch ul.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.merch h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0;
+}

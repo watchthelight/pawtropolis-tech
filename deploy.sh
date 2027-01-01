@@ -341,7 +341,8 @@ if [ "$DEPLOY_WEB" = true ]; then
 
   # Step 4: Restart web process + cleanup
   echo "Step 4/4: Restarting web dashboard..."
-  ssh_remote "cd ${REMOTE_PATH} && pm2 restart ${PM2_PROCESS_WEB} && rm -f ${TARBALL}"
+  # The shop runs the same build. It only exists on the host once it was opened.
+  ssh_remote "cd ${REMOTE_PATH} && pm2 restart ${PM2_PROCESS_WEB} && { ! pm2 describe pawtropolis-merch > /dev/null 2>&1 || pm2 restart pawtropolis-merch; } && rm -f ${TARBALL}"
   rm -f ${TARBALL}
 
   echo ""

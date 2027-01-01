@@ -46,6 +46,12 @@ The Bot Handbook has everything you need - commands, features, and how to use th
 - [Modmail Guide](how-to/modmail-guide.md) - Using the modmail system
 - [Backfill Activity](how-to/backfill-activity.md) - Backfilling message data
 
+### Merch
+- [Overview](merch/README.md) - How the shop and its workspace are built
+- [Suppliers](merch/suppliers.md) - Printful and Printify compared
+- [Operator guide](merch/operator-guide.md) - Products, prices, orders, money
+- [Launch runbook](merch/launch-runbook.md) - What has to happen before it opens
+
 ### Operations
 - [Deployment Config](operations/deployment-config.md) - Setup and environment
 - [Troubleshooting](operations/troubleshooting.md) - Common problems and fixes
